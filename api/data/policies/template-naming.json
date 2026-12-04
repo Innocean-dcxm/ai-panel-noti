@@ -1,0 +1,40 @@
+{
+  "version": "1.1",
+  "updatedAt": "2026-08-25T09:32:00+09:00",
+  "description": "템플릿 자동 네이밍 규칙 - 승인 프로세스 요구사항 변경 시 조정",
+  "pattern": "{region}_{channel}_{product}_{season}_{objective}_{persona}",
+  "separator": "_",
+  "maxLength": 80,
+  "slugRules": {
+    "lowercase": true,
+    "replaceNonWord": "_",
+    "trimUnderscores": true,
+    "collapseUnderscores": true
+  },
+  "allowedActions": {
+    "types": [
+      "fill_form",
+      "patch_field",
+      "set_category",
+      "set_message_type",
+      "clear_field"
+    ],
+    "fields": [
+      "templateName",
+      "header",
+      "body",
+      "buttonText",
+      "businessProfile",
+      "senderNumber",
+      "language",
+      "brief"
+    ],
+    "categories": ["marketing", "utility", "auth"],
+    "messageTypes": ["text", "richMedia", "carousel", "auth"]
+  },
+  "examples": [
+    "kr_wa_palisade_autumn_test_drive_working_mom",
+    "jp_rcs_ioniq5_summer_rich_promotion_urban_couple",
+    "us_hu_tucson_winter_owner_engagement_family_dad"
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "version": "1.1",
+  "updatedAt": "2026-09-14T09:36:38.888Z",
+  "description": "시즌 매핑 (북반구 기준) - 남반구 확장 시 별도 룰 추가 예정",
+  "hemisphere": "north",
+  "seasons": [
+    {
+      "id": "spring",
+      "displayName": {
+        "ko": "봄",
+        "en": "Spring",
+        "ja": "春"
+      },
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "keywords": [
+        "봄",
+        "spring",
+        "가족 나들이",
+        "outing"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "summer",
+      "displayName": {
+        "ko": "여름",
+        "en": "Summer",
+        "ja": "夏"
+      },
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "keywords": [
+        "여름",
+        "summer",
+        "휴가",
+        "vacation",
+        "쾌적"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "autumn",
+      "displayName": {
+        "ko": "가을",
+        "en": "Autumn",
+        "ja": "秋"
+      },
+      "months": [
+        9,
+        10,
+        11
+      ],
+      "keywords": [
+        "가을",
+        "autumn",
+        "fall",
+        "장거리",
+        "road trip"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "winter",
+      "displayName": {
+        "ko": "겨울",
+        "en": "Winter",
+        "ja": "冬"
+      },
+      "months": [
+        12,
+        1,
+        2
+      ],
+      "keywords": [
+        "겨울",
+        "winter",
+        "안전",
+        "safety",
+        "따뜻"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "summer_camping",
+      "displayName": {
+        "ko": "여름 캠핑",
+        "en": "Summer Camping",
+        "ja": "夏のキャンプ"
+      },
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "keywords": [
+        "여름",
+        "캠핑",
+        "오토캠핑",
+        "가족여행",
+        "summer",
+        "camping",
+        "auto camping",
+        "family trip"
+      ],
+      "enabled": true
+    }
+  ],
+  "quarters": [
+    {
+      "id": "Q1",
+      "months": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "Q2",
+      "months": [
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "Q3",
+      "months": [
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "id": "Q4",
+      "months": [
+        10,
+        11,
+        12
+      ]
+    }
+  ]
+}

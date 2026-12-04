@@ -1,0 +1,330 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #17191d;
+  color: #f3f1ea;
+  font-family: Inter, "Noto Sans KR", Arial, sans-serif;
+  overflow: hidden;
+}
+
+body {
+  min-height: 100vh;
+}
+
+.console-shell {
+  min-height: 100vh;
+  height: 100vh;
+  background:
+    radial-gradient(circle at 50% 14%, rgba(182, 194, 126, 0.18), transparent 22%),
+    radial-gradient(circle at 50% 58%, rgba(182, 194, 126, 0.08), transparent 32%),
+    #17191d;
+}
+
+.console-wrap {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 14px 14px;
+  gap: 12px;
+}
+
+.console-header {
+  flex: 0 0 auto;
+  padding: 2px 4px 0;
+}
+
+.console-kicker {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #b9c28d;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.console-title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.1;
+  font-family: Inter, "Noto Sans KR", Arial, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #f2efe6;
+}
+
+.console-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: rgba(35, 38, 44, 0.9);
+  border: 1px solid rgba(190, 203, 132, 0.24);
+  border-radius: 24px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+
+.chat-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 14px 12px;
+}
+
+.message-row {
+  display: flex;
+  margin-bottom: 10px;
+}
+
+.message-row.assistant {
+  justify-content: flex-start;
+}
+
+.message-row.user {
+  justify-content: flex-end;
+}
+
+.message-bubble {
+  max-width: 88%;
+  white-space: pre-line;
+  line-height: 1.65;
+  padding: 12px 14px;
+  border-radius: 18px;
+  font-size: 13px;
+}
+
+.message-row.assistant .message-bubble {
+  background: rgba(190, 203, 132, 0.12);
+  border: 1px solid rgba(190, 203, 132, 0.18);
+  color: #f2efe7;
+}
+
+.message-row.user .message-bubble {
+  background: #d5df8d;
+  color: #273214;
+}
+
+.message-bubble.loading {
+  opacity: 0.85;
+}
+
+.chat-input-wrap {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(23, 25, 29, 0.46);
+}
+
+.chat-input {
+  width: 100%;
+  min-height: 92px;
+  max-height: 140px;
+  border: 1px solid rgba(190, 203, 132, 0.22);
+  background: rgba(14, 16, 20, 0.72);
+  color: #f4f1ea;
+  border-radius: 16px;
+  padding: 12px 13px;
+  resize: none;
+  outline: none;
+  font: inherit;
+  line-height: 1.5;
+}
+
+.chat-input::placeholder {
+  color: rgba(244, 241, 234, 0.36);
+}
+
+.send-btn {
+  width: 100%;
+  border: 0;
+  border-radius: 999px;
+  padding: 12px 16px;
+  background: #c8d67d;
+  color: #263214;
+  font-weight: 700;
+  cursor: pointer;
+  font: inherit;
+}
+
+.send-btn:hover {
+  filter: brightness(1.03);
+}
+
+.send-btn:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+
+@media (max-width: 768px) {
+  .console-wrap {
+    padding: 14px 10px 10px;
+  }
+
+  .console-title {
+    font-size: 22px;
+  }
+
+  .message-bubble {
+    max-width: 92%;
+  }
+}
+
+.message-link {
+  color: #0b57d0;
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+.message-link:hover {
+  opacity: 0.85;
+}
+/* v1.3: Settings 미리보기 카드 */
+.settings-preview-card {
+  background: #fff;
+  border: 2px solid #00aad2;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin: 4px 0;
+  max-width: 92%;
+  box-shadow: 0 4px 16px rgba(0, 170, 210, 0.15);
+}
+.settings-preview-card.status-success { border-color: #2a9d8f; background: #f4fbf9; }
+.settings-preview-card.status-failed { border-color: #e63946; background: #fdf5f6; }
+.settings-preview-card.status-cancelled { border-color: #9ca3af; opacity: 0.7; }
+
+.settings-preview-card .sp-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.settings-preview-card .sp-badge {
+  background: #002c5f;
+  color: #fff;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 12px;
+}
+.settings-preview-card .sp-category {
+  color: #5a6472;
+  font-family: "SF Mono", monospace;
+  font-size: 12px;
+  background: #f0f3f7;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+.settings-preview-card .sp-lock {
+  margin-left: auto;
+  font-size: 14px;
+}
+
+.settings-preview-card .sp-summary {
+  font-size: 14px;
+  color: #1a1d21;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.settings-preview-card .sp-details {
+  margin-bottom: 10px;
+}
+.settings-preview-card .sp-details summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: #5a6472;
+  padding: 4px 0;
+}
+.settings-preview-card .sp-details pre {
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-x: auto;
+  margin: 6px 0 0;
+  max-height: 200px;
+}
+
+.settings-preview-card .sp-password {
+  margin: 10px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.settings-preview-card .sp-password label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #5a6472;
+  min-width: 60px;
+}
+.settings-preview-card .sp-password input {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+}
+.settings-preview-card .sp-password input:focus {
+  outline: none;
+  border-color: #00aad2;
+  box-shadow: 0 0 0 3px rgba(0, 170, 210, 0.15);
+}
+
+.settings-preview-card .sp-error {
+  color: #e63946;
+  font-size: 12.5px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  background: #fdecef;
+  border-radius: 6px;
+}
+
+.settings-preview-card .sp-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+.settings-preview-card .sp-actions button {
+  padding: 7px 16px;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 13px;
+}
+.settings-preview-card .btn-cancel {
+  background: #eef2f7;
+  color: #5a6472;
+}
+.settings-preview-card .btn-cancel:hover {
+  background: #dbe0e6;
+}
+.settings-preview-card .btn-confirm {
+  background: #00aad2;
+  color: #fff;
+}
+.settings-preview-card .btn-confirm:hover {
+  background: #0090b3;
+}
+
+.settings-preview-card .sp-status {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 0;
+}
+.settings-preview-card .sp-status.success { color: #2a9d8f; }
+.settings-preview-card .sp-status.failed { color: #e63946; }

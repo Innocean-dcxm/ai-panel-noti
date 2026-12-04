@@ -1,0 +1,654 @@
+const { createApp, ref, onMounted, nextTick, computed } = Vue;
+
+createApp({
+  setup() {
+    const context = ref(null);
+    const isLoading = ref(false);
+    const userInput = ref("");
+    const chatBodyRef = ref(null);
+    const messages = ref([]);
+    const responseLanguage = ref("en");
+    const uiLanguage = ref("en");
+    const lastContextLanguage = ref("");
+    const sessionId = ref("");
+    const personas = ref([]);
+    const selectedPersona = ref(null);
+    const inferredContext = ref(null);
+    const campaignSuggestion = ref(null);
+    const isComposing = ref(false);
+    const isTyping = ref(false);
+
+    function toPlainObject(value) {
+      try {
+        return JSON.parse(JSON.stringify(value));
+      } catch (error) {
+        console.error("[SidePanel] toPlainObject failed:", error);
+        return null;
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatMessageHtml(text) {
+      const escaped = escapeHtml(text);
+
+      const withLinks = escaped.replace(
+        /(https?:\/\/[^\s<]+)/g,
+        '<a href="$1" target="_blank" rel="noopener noreferrer" class="message-link">$1</a>'
+      );
+
+      return withLinks.replace(/\n/g, "<br>");
+    }
+
+    function scrollToBottom() {
+      nextTick(() => {
+        const el = chatBodyRef.value;
+        if (el) {
+          el.scrollTop = el.scrollHeight;
+        }
+      });
+    }
+
+    function addAssistantMessage(text) {
+      if (!text) return;
+      messages.value.push({
+        role: "assistant",
+        text,
+      });
+      scrollToBottom();
+    }
+
+    function addUserMessage(text) {
+      if (!text) return;
+      messages.value.push({
+        role: "user",
+        text,
+      });
+      scrollToBottom();
+    }
+
+    // v1.3: settings 작업 미리보기 카드 추가
+    function addSettingsPreviewCard(action) {
+      messages.value.push({
+        role: "assistant",
+        type: "settings_preview",
+        action: JSON.parse(JSON.stringify(action)),
+        status: "pending",
+        password: "",
+      });
+      scrollToBottom();
+    }
+
+    async function executeSettingsOperation(msg) {
+      const action = msg.action;
+      if (!action) return;
+
+      if (action.requiresPassword && (!msg.password || String(msg.password).length < 1)) {
+        msg.errorMsg = "패스워드를 입력해주세요.";
+        return;
+      }
+
+      msg.status = "executing";
+      msg.errorMsg = "";
+
+      try {
+        const body = {
+          operation: action.operation,
+          category: action.category,
+          targetId: action.targetId || undefined,
+          payload: action.payload || undefined,
+          patch: action.patch || undefined,
+        };
+        if (action.requiresPassword) body.__password = msg.password;
+
+        const res = await fetch("/api/settings/execute", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) {
+          throw new Error(data.message || data.error || ("HTTP " + res.status));
+        }
+        msg.status = "success";
+        await addAssistantMessageTyping(
+          "✅ 완료되었습니다. 정책 파일이 업데이트되었고 다음 채팅부터 반영됩니다."
+        );
+      } catch (err) {
+        msg.status = "failed";
+        msg.errorMsg = String(err.message || err);
+      }
+    }
+
+    function cancelSettingsOperation(msg) {
+      msg.status = "cancelled";
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    function waitForPaint() {
+      return new Promise((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(resolve);
+        });
+      });
+    }
+
+    function getChunkSize(text, index) {
+      const ch = text[index];
+      if (!ch) return 1;
+      if (ch === "\n") return 1;
+
+      const isKoreanText = responseLanguage.value === "ko" || /[가-힣]/.test(text);
+
+      if (isKoreanText) return 1;
+
+      if (index + 4 <= text.length) return 3;
+      if (index + 3 <= text.length) return 2;
+      return 1;
+    }
+
+    function getTypingDelay(chunk) {
+      if (!chunk) return 24;
+      if (/\n$/.test(chunk)) return 90;
+      if (/[.!?]$/.test(chunk)) return 110;
+      if (/[,:;)]$/.test(chunk)) return 70;
+      return /[가-힣]/.test(chunk) ? 32 : 22;
+    }
+
+    async function addAssistantMessageTyping(text) {
+      if (!text) return;
+
+      isTyping.value = true;
+
+      const message = {
+        role: "assistant",
+        text: "",
+      };
+
+      messages.value.push(message);
+      await nextTick();
+      scrollToBottom();
+      await waitForPaint();
+
+      let i = 0;
+      while (i < text.length) {
+        const size = getChunkSize(text, i);
+        const chunk = text.slice(i, i + size);
+
+        message.text += chunk;
+        i += size;
+
+        await nextTick();
+        scrollToBottom();
+        await waitForPaint();
+        await sleep(getTypingDelay(chunk));
+      }
+
+      isTyping.value = false;
+    }
+
+    function detectUiLanguage(ctx) {
+      const lang = (ctx?.language || "").toLowerCase();
+      if (lang.startsWith("ko")) return "ko";
+      return "en";
+    }
+
+    const uiText = computed(() => {
+      if (uiLanguage.value === "ko") {
+        return {
+          kicker: "CRM AI",
+          title: "Campaign Assistant",
+          placeholder: "예: 지금 시즌에 맞는 캠페인 추천해줘, 팰리세이드 기준으로 페르소나 3개 만들어줘",
+          send: "전송",
+          sending: "...",
+          loading: "답변을 준비하고 있어요...",
+          languageChanged: "좋아요. 콘솔 언어를 한국어로 맞췄습니다. 이후 응답도 한국어로 이어갈게요.",
+          applied: "좋습니다. 좌측 화면에 반영했습니다.",
+          failed: "좌측 화면 반영에 실패했습니다. 다시 시도해 주세요.",
+        };
+      }
+
+      return {
+        kicker: "CRM AI",
+        title: "Campaign Assistant",
+        placeholder: "Try: Recommend a seasonal WhatsApp campaign or generate 3 personas for Palisade.",
+        send: "Send",
+        sending: "...",
+        loading: "Thinking through the Answers...",
+        languageChanged: "Great. I switched the console to English and will continue in English.",
+        applied: "Done. I updated the left-side setup.",
+        failed: "I couldn't update the left-side setup.",
+      };
+    });
+
+    function buildInitialMessage(ctx) {
+      const lang = detectUiLanguage(ctx);
+      responseLanguage.value = lang;
+      uiLanguage.value = lang;
+
+      if (lang === "ko") {
+        return (
+          "WhatsApp 채널 메시지를 준비하고 계시네요.\n" +
+          "캠페인 방향 제안부터 좌측 화면 반영까지 같이 도와드릴게요.\n" +
+          "어떤 상품이나 타겟을 생각하고 계신가요?"
+        );
+      }
+
+      return (
+        "It looks like you're preparing a WhatsApp campaign.\n" +
+        "I can help with campaign direction, persona generation, and updating the left-side setup.\n" +
+        "What product or target audience do you have in mind?"
+      );
+    }
+
+    function buildConsoleStatePayload() {
+      return toPlainObject({
+        sessionId: sessionId.value || "",
+        personas: personas.value || [],
+        selectedPersona: selectedPersona.value || null,
+        inferredContext: inferredContext.value || null,
+        campaignSuggestion: campaignSuggestion.value || null,
+      });
+    }
+
+    function notifyConsoleState() {
+      const payload = buildConsoleStatePayload();
+      if (!payload) {
+        console.error("[SidePanel] HOST_CONSOLE_STATE payload is invalid");
+        return;
+      }
+
+      console.log("[SidePanel] send HOST_CONSOLE_STATE:", payload);
+
+      window.parent.postMessage(
+        {
+          type: "HOST_CONSOLE_STATE",
+          payload,
+        },
+        "*"
+      );
+    }
+
+    function notifySession() {
+      if (!sessionId.value) return;
+
+      console.log("[SidePanel] send HOST_SESSION:", sessionId.value);
+
+      window.parent.postMessage(
+        {
+          type: "HOST_SESSION",
+          payload: { sessionId: sessionId.value },
+        },
+        "*"
+      );
+    }
+
+    function sendActionsToHost(actions) {
+      if (!Array.isArray(actions) || !actions.length) return;
+
+      // v1.3: settings_operation 액션은 인라인 미리보기 카드로 처리
+      const settingsActions = actions.filter((a) => a && a.type === "settings_operation");
+      const hostActions = actions.filter((a) => a && a.type !== "settings_operation");
+
+      settingsActions.forEach((a) => addSettingsPreviewCard(a));
+
+      if (!hostActions.length) return;
+
+      const plainActions = toPlainObject(hostActions);
+      if (!plainActions) {
+        console.error("[SidePanel] HOST_ACTIONS payload is invalid");
+        return;
+      }
+
+      console.log("[SidePanel] send HOST_ACTIONS:", plainActions);
+
+      window.parent.postMessage(
+        {
+          type: "HOST_ACTIONS",
+          payload: { actions: plainActions },
+        },
+        "*"
+      );
+    }
+
+    function mergeIncomingContext(payload) {
+      const safePayload = toPlainObject(payload) || {};
+
+      const nextContext = {
+        ...(context.value || {}),
+        ...safePayload,
+      };
+
+      if (safePayload?.sessionId) {
+        sessionId.value = safePayload.sessionId;
+      }
+
+      if (Array.isArray(safePayload?.personas)) {
+        personas.value = safePayload.personas;
+      }
+
+      if (safePayload?.selectedPersona) {
+        selectedPersona.value = safePayload.selectedPersona;
+      }
+
+      if (safePayload?.inferredContext) {
+        inferredContext.value = safePayload.inferredContext;
+      }
+
+      if (safePayload?.campaignSuggestion) {
+        campaignSuggestion.value = safePayload.campaignSuggestion;
+      }
+
+      context.value = nextContext;
+    }
+
+    async function callConsoleApi(text) {
+      isLoading.value = true;
+
+      try {
+        const requestBody = toPlainObject({
+          sessionId: sessionId.value || undefined,
+          context: {
+            ...(context.value || {}),
+            sessionId: sessionId.value || undefined,
+            personas: personas.value || [],
+            selectedPersona: selectedPersona.value || null,
+            inferredContext: inferredContext.value || null,
+            campaignSuggestion: campaignSuggestion.value || null,
+          },
+          userInput: text,
+          messages: messages.value,
+        });
+
+        if (!requestBody) {
+          throw new Error("Failed to build request body");
+        }
+
+        console.log("[SidePanel] POST /api/console/chat:", requestBody);
+
+        const res = await fetch("/api/console/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(requestBody),
+        });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+
+        console.log("[SidePanel] API response:", data);
+
+        if (data.sessionId && typeof data.sessionId === "string") {
+          sessionId.value = data.sessionId;
+          notifySession();
+        }
+
+        if (data.responseLanguage && typeof data.responseLanguage === "string") {
+          responseLanguage.value = data.responseLanguage;
+        }
+
+        if (Array.isArray(data.personas)) {
+          personas.value = data.personas;
+        }
+
+        if (data.selectedPersona) {
+          selectedPersona.value = data.selectedPersona;
+        }
+
+        if (data.inferredContext) {
+          inferredContext.value = data.inferredContext;
+        }
+
+        if (data.campaignSuggestion) {
+          campaignSuggestion.value = data.campaignSuggestion;
+        }
+
+        notifyConsoleState();
+
+        isLoading.value = false;
+
+        if (data.assistantMessage) {
+          await addAssistantMessageTyping(data.assistantMessage);
+        }
+
+        if (Array.isArray(data.actions) && data.actions.length) {
+          sendActionsToHost(data.actions);
+        }
+
+        if (data.followUp) {
+          await addAssistantMessageTyping(data.followUp);
+        }
+      } catch (error) {
+        console.error("[SidePanel] console api error:", error);
+
+        if (uiLanguage.value === "ko") {
+          addAssistantMessage("캠페인 제안 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+        } else {
+          addAssistantMessage("Sorry, there was a problem generating the campaign suggestion. Please try again.");
+        }
+      } finally {
+        isLoading.value = false;
+      }
+    }
+
+    async function sendMessage(inputText = null) {
+      const text = (inputText ?? userInput.value).trim();
+      if (!text || isLoading.value || isTyping.value) return;
+
+      addUserMessage(text);
+
+      userInput.value = "";
+      await nextTick();
+
+      const textarea = document.querySelector(".chat-input");
+      if (textarea) {
+        textarea.value = "";
+      }
+
+      await callConsoleApi(text);
+    }
+
+    function handleCompositionStart() {
+      isComposing.value = true;
+    }
+
+    function handleCompositionEnd() {
+      isComposing.value = false;
+    }
+
+    function handleKeydown(event) {
+      if (event.isComposing || isComposing.value || event.keyCode === 229) {
+        return;
+      }
+
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+      }
+    }
+
+    function notifyReady() {
+      console.log("[SidePanel] send CONSOLE_READY");
+
+      window.parent.postMessage(
+        {
+          type: "CONSOLE_READY",
+        },
+        "*"
+      );
+    }
+
+    onMounted(() => {
+      window.addEventListener("message", (event) => {
+        const data = event.data || {};
+
+        if (data.type === "HOST_CONTEXT") {
+          console.log("[SidePanel] HOST_CONTEXT received:", data.payload);
+
+          mergeIncomingContext(data.payload);
+
+          const nextLang = detectUiLanguage(data.payload);
+          const prevLang = lastContextLanguage.value;
+
+          uiLanguage.value = nextLang;
+          responseLanguage.value = nextLang;
+          lastContextLanguage.value = nextLang;
+
+          if (!messages.value.length) {
+            addAssistantMessage(buildInitialMessage(data.payload));
+            return;
+          }
+
+          if (prevLang && prevLang !== nextLang) {
+            addAssistantMessage(uiText.value.languageChanged);
+          }
+        }
+
+        if (data.type === "HOST_ACTION_RESULT") {
+          console.log("[SidePanel] HOST_ACTION_RESULT received:", data.payload);
+
+          const ok = data.payload?.ok;
+          const message = data.payload?.message;
+
+          if (ok) {
+            addAssistantMessage(
+              message || uiText.value.applied
+            );
+          } else {
+            addAssistantMessage(
+              message || uiText.value.failed
+            );
+          }
+        }
+      });
+
+      notifyReady();
+    });
+
+    return {
+      isLoading,
+      isTyping,
+      userInput,
+      messages,
+      chatBodyRef,
+      responseLanguage,
+      uiText,
+      sendMessage,
+      handleKeydown,
+      handleCompositionStart,
+      handleCompositionEnd,
+      formatMessageHtml,
+      executeSettingsOperation,
+      cancelSettingsOperation,
+    };
+  },
+
+  template: `
+    <div class="console-shell">
+      <div class="console-wrap">
+        <header class="console-header">
+          <div class="console-kicker">{{ uiText.kicker }}</div>
+          <h1 class="console-title">{{ uiText.title }}</h1>
+        </header>
+
+        <section class="console-panel">
+          <div class="chat-body" ref="chatBodyRef">
+            <div
+              v-for="(message, idx) in messages"
+              :key="idx"
+              class="message-row"
+              :class="message.role"
+            >
+              <!-- v1.3: settings 미리보기 카드 -->
+              <div
+                v-if="message.role === 'assistant' && message.type === 'settings_preview'"
+                class="settings-preview-card"
+                :class="'status-' + (message.status || 'pending')"
+              >
+                <div class="sp-header">
+                  <span class="sp-badge">{{ ({ create: '➕ 추가', update: '✏️ 수정', delete: '🗑️ 삭제', read: '👁️ 조회' })[message.action.operation] || message.action.operation }}</span>
+                  <span class="sp-category">{{ message.action.category }}</span>
+                  <span class="sp-lock" v-if="message.action.requiresPassword">🔒</span>
+                </div>
+                <div class="sp-summary">{{ message.action.summary }}</div>
+                <details class="sp-details">
+                  <summary>데이터 미리보기</summary>
+                  <pre>{{ JSON.stringify(message.action.payload || message.action.patch || { targetId: message.action.targetId }, null, 2) }}</pre>
+                </details>
+
+                <div class="sp-password" v-if="message.action.requiresPassword && message.status === 'pending'">
+                  <label>패스워드</label>
+                  <input type="password" v-model="message.password" placeholder="변경 패스워드 입력" />
+                </div>
+
+                <div class="sp-error" v-if="message.errorMsg">⚠️ {{ message.errorMsg }}</div>
+
+                <div class="sp-actions" v-if="message.status === 'pending'">
+                  <button class="btn-cancel" @click="cancelSettingsOperation(message)">취소</button>
+                  <button class="btn-confirm" @click="executeSettingsOperation(message)">승인</button>
+                </div>
+                <div class="sp-status" v-else-if="message.status === 'executing'">⏳ 실행 중...</div>
+                <div class="sp-status success" v-else-if="message.status === 'success'">✅ 완료</div>
+                <div class="sp-status failed" v-else-if="message.status === 'failed'">❌ 실패</div>
+                <div class="sp-status" v-else-if="message.status === 'cancelled'">🚫 취소됨</div>
+              </div>
+
+              <div
+                class="message-bubble"
+                v-else-if="message.role === 'assistant'"
+                v-html="formatMessageHtml(message.text)"
+              ></div>
+
+              <div
+                class="message-bubble"
+                v-else
+              >
+                {{ message.text }}
+              </div>
+            </div>
+
+            <div v-if="isLoading" class="message-row assistant">
+              <div class="message-bubble loading">
+                {{ uiText.loading }}
+              </div>
+            </div>
+          </div>
+
+          <div class="chat-input-wrap">
+            <textarea
+              v-model="userInput"
+              rows="3"
+              class="chat-input"
+              :placeholder="uiText.placeholder"
+              @keydown="handleKeydown"
+              @compositionstart="handleCompositionStart"
+              @compositionend="handleCompositionEnd"
+            ></textarea>
+
+            <button
+              class="send-btn"
+              @click="sendMessage()"
+              :disabled="isLoading || isTyping"
+            >
+              {{ isLoading ? uiText.sending : uiText.send }}
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+  `,
+}).mount("#app");

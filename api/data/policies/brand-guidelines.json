@@ -1,0 +1,86 @@
+{
+  "version": "1.0",
+  "updatedAt": "2026-09-15T10:42:37.692Z",
+  "description": "발송 메시지 브랜드 가이드라인 - 각 현지 법인(region)이 세팅하여 메시지 작성/추천 시 준수. 톤앤매너는 페르소나로 갈음하고, 여기서는 브랜드 표기·필수 포함·금지 사항 등 발송 메시지 규칙만 관리한다.",
+  "guidelines": [
+    {
+      "region": "global",
+      "label": "Global (Default)",
+      "brandNaming": "Always write 'Hyundai' with a capital H. Use official model names exactly (e.g. 'IONIQ 9', 'the all-new Santa Fe'). Never abbreviate or misspell model names.",
+      "mustInclude": [
+        "Brand or model name at least once",
+        "A clear single call-to-action (CTA)"
+      ],
+      "dos": [
+        "Keep the message concise and easy to scan",
+        "Align with Hyundai's 'Progress for Humanity' brand spirit",
+        "Use personalization variables like {{first_name}} instead of hard-coded names"
+      ],
+      "donts": [
+        "No exaggerated or unverifiable claims (e.g. 'the best in the world')",
+        "No mention of competitor brands",
+        "No aggressive hard-sell or excessive discount framing",
+        "No misleading urgency (fake countdowns, false scarcity)"
+      ],
+      "bannedWords": [
+        "cheap",
+        "guaranteed",
+        "#1",
+        "best ever"
+      ],
+      "notes": "This is the fallback guideline applied when a region has no specific setting."
+    },
+    {
+      "region": "KR",
+      "label": "한국 (Hyundai HQ)",
+      "brandNaming": "'현대자동차' 또는 'Hyundai' 정확히 표기. 차종명은 공식 표기 사용(예: '디 올 뉴 팰리세이드', '아이오닉 9').",
+      "mustInclude": [
+        "브랜드명 또는 차종명 최소 1회",
+        "명확한 CTA 1개",
+        "광고성 메시지는 (광고) 표기 및 수신거부 안내"
+      ],
+      "dos": [
+        "정중하고 신뢰감 있는 존칭 사용",
+        "간결하고 시각적으로 읽기 쉽게",
+        "{{customer_name}} 등 개인화 변수 사용"
+      ],
+      "donts": [
+        "과장·허위 표현 금지 ('세계 최고' 등)",
+        "경쟁사 언급 금지",
+        "과도한 할인 강조·낚시성 문구 금지"
+      ],
+      "bannedWords": [
+        "최저가",
+        "무조건",
+        "공짜"
+      ],
+      "notes": "정보통신망법 광고성 정보 표기 준수."
+    },
+    {
+      "region": "US",
+      "label": "United States (Hyundai Motor America)",
+      "brandNaming": "Write 'Hyundai' with capital H. Use exact model names (e.g. 'the all-new Santa Fe', 'IONIQ 5'). Follow HMA naming.",
+      "mustInclude": [
+        "Brand or model name at least once",
+        "A clear, single call-to-action",
+        "Opt-out notice for marketing SMS (per TCPA)"
+      ],
+      "dos": [
+        "Confident, benefit-forward American tone",
+        "Highlight performance, value, and warranty where relevant",
+        "Use {{first_name}} personalization"
+      ],
+      "donts": [
+        "No unverifiable superlatives",
+        "No competitor comparisons by name",
+        "No misleading pricing or fake urgency"
+      ],
+      "bannedWords": [
+        "cheapest",
+        "guaranteed",
+        "risk-free"
+      ],
+      "notes": "Comply with TCPA/CAN-SPAM: honor opt-out."
+    }
+  ]
+}

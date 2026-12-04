@@ -1,0 +1,330 @@
+/**
+ * Policy Loader
+ * ----------------------------------------------------------------
+ * server.js 의 하드코딩 데이터를 외부 JSON 파일로 캐탈로그화한 뒤,
+ * 서버가 시작될 때 로딩하고 필요 시 hot-reload 하는 로더.
+ *
+ * 사용법:
+ *   const policyLoader = require('./lib/policy-loader');
+ *   const channels = policyLoader.getChannels();
+ *   const products = policyLoader.getProducts();
+ *   await policyLoader.reload();          // 파일 변경 후 강제 재로드
+ *
+ * 정책 파일 위치:
+ *   api/data/policies/*.json
+ */
+
+const fs = require("fs");
+const path = require("path");
+
+const POLICY_DIR = path.join(__dirname, "..", "data", "policies");
+
+const POLICY_FILES = {
+  channels: "channels.json",
+  products: "products.json",
+  regions: "regions.json",
+  seasons: "seasons.json",
+  personaNamePools: "persona-name-pools.json",
+  intentKeywords: "intent-keywords.json",
+  campaignThemes: "campaign-themes.json",
+  templateNaming: "template-naming.json",
+  personasLibrary: "personas-library.json",
+};
+
+// v1.4: 브랜드홈 이미지/슬로건 카탈로그 (data/brand-assets/)
+const BRAND_ASSETS_DIR = path.join(__dirname, "..", "data", "brand-assets");
+const BRAND_ASSETS_FILE = "brand-assets.json";
+
+const cache = {};
+let loadedAt = null;
+
+function readJsonSync(filename) {
+  const fullPath = path.join(POLICY_DIR, filename);
+  if (!fs.existsSync(fullPath)) {
+    console.warn(`[policy-loader] Missing policy file: ${fullPath}`);
+    return null;
+  }
+  try {
+    const raw = fs.readFileSync(fullPath, "utf-8");
+    return JSON.parse(raw);
+  } catch (err) {
+    console.error(`[policy-loader] Failed to parse ${filename}:`, err.message);
+    return null;
+  }
+}
+
+function readBrandAssetsSync() {
+  const fullPath = path.join(BRAND_ASSETS_DIR, BRAND_ASSETS_FILE);
+  if (!fs.existsSync(fullPath)) {
+    console.warn(`[policy-loader] Missing brand-assets file: ${fullPath}`);
+    return null;
+  }
+  try {
+    return JSON.parse(fs.readFileSync(fullPath, "utf-8"));
+  } catch (err) {
+    console.error(`[policy-loader] Failed to parse brand-assets:`, err.message);
+    return null;
+  }
+}
+
+function loadAll() {
+  Object.entries(POLICY_FILES).forEach(([key, filename]) => {
+    cache[key] = readJsonSync(filename);
+  });
+  cache.brandAssets = readBrandAssetsSync();
+  loadedAt = new Date().toISOString();
+  console.log(`[policy-loader] Loaded ${Object.keys(POLICY_FILES).length} policies + brand-assets at ${loadedAt}`);
+}
+
+/* -------------------- Public API -------------------- */
+
+function getChannels(enabledOnly = true) {
+  const data = cache.channels?.channels || [];
+  return enabledOnly ? data.filter((c) => c.enabled !== false) : data;
+}
+
+function getChannel(id) {
+  return getChannels(false).find((c) => c.id === id) || null;
+}
+
+function getProducts(enabledOnly = true) {
+  const data = cache.products?.products || [];
+  return enabledOnly ? data.filter((p) => p.enabled !== false) : data;
+}
+
+function getGenericProductTerms() {
+  return cache.products?.genericTerms || [];
+}
+
+function getProductAliases() {
+  const list = [];
+  getProducts().forEach((p) => {
+    (p.aliases || []).forEach((a) => list.push({ alias: a.toLowerCase(), id: p.id, name: p.name }));
+  });
+  getGenericProductTerms().forEach((g) => {
+    (g.aliases || []).forEach((a) => list.push({ alias: a.toLowerCase(), id: g.id, name: g.id }));
+  });
+  return list;
+}
+
+function getRegions(enabledOnly = true) {
+  const data = cache.regions?.regions || [];
+  return enabledOnly ? data.filter((r) => r.enabled !== false) : data;
+}
+
+function getRegionConfidenceRules() {
+  return cache.regions?.confidenceRules || {};
+}
+
+function getSeasons() {
+  return cache.seasons?.seasons || [];
+}
+
+function getSeasonByMonth(month) {
+  const seasons = getSeasons();
+  return seasons.find((s) => (s.months || []).includes(month)) || null;
+}
+
+function getPersonaNamePool(regionId) {
+  const pools = cache.personaNamePools?.pools || {};
+  return pools[regionId]?.names || pools.global?.names || [];
+}
+
+function getIntentKeywords(intentId) {
+  return cache.intentKeywords?.intents?.[intentId]?.keywords || [];
+}
+
+function getAllIntents() {
+  return cache.intentKeywords?.intents || {};
+}
+
+function getOrdinalPatterns() {
+  return cache.intentKeywords?.ordinalPatterns || [];
+}
+
+function getPersonaHeuristics() {
+  return cache.intentKeywords?.personaHeuristics || [];
+}
+
+function getCampaignThemes(enabledOnly = true) {
+  const data = cache.campaignThemes?.themes || [];
+  return enabledOnly ? data.filter((t) => t.enabled !== false) : data;
+}
+
+function getCampaignTheme(channel, season) {
+  const themes = getCampaignThemes();
+  return (
+    themes.find((t) => t.channel === channel && t.season === season) ||
+    themes.find((t) => t.channel === channel && t.season === "*") ||
+    null
+  );
+}
+
+function getObjectives() {
+  return cache.campaignThemes?.objectives || [];
+}
+
+function getTemplateNamingRule() {
+  return cache.templateNaming || {};
+}
+
+function getAllowedActions() {
+  return cache.templateNaming?.allowedActions || {};
+}
+
+function getPersonasLibrary() {
+  return cache.personasLibrary?.personas || [];
+}
+
+// v1.4: 브랜드홈 이미지/슬로건
+function getBrandAssets() {
+  return cache.brandAssets?.assets || [];
+}
+
+function getBrandSlogans() {
+  return cache.brandAssets?.slogans || [];
+}
+
+function getSloganById(id) {
+  return getBrandSlogans().find((s) => s.id === id) || null;
+}
+
+// 브랜드홈 검색: query(키워드) + 선택적 product/season/channel 필터링, 점수순 정렬
+function searchBrandAssets({ query = "", product = "", season = "", channel = "", limit = 12 } = {}) {
+  const q = String(query || "").toLowerCase().trim();
+  const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+  const assets = getBrandAssets();
+
+  const scored = assets.map((a) => {
+    let score = 0;
+    const hay = [
+      a.title, a.titleEn, a.product, a.season,
+      ...(a.tags || []),
+      ...(a.channel || []),
+      ...((a.slogans || []).map((sid) => {
+        const s = getSloganById(sid);
+        return s ? `${s.text} ${s.textKo}` : "";
+      })),
+    ].join(" ").toLowerCase();
+
+    // 키워드 매칭
+    terms.forEach((t) => { if (hay.includes(t)) score += 2; });
+    // 필터 가중치
+    if (product && String(a.product).toLowerCase() === String(product).toLowerCase()) score += 3;
+    if (season && (String(a.season).toLowerCase() === String(season).toLowerCase() || a.season === "all")) score += 1;
+    if (channel && (a.channel || []).map((c) => c.toLowerCase()).includes(String(channel).toLowerCase())) score += 1;
+
+    return { asset: a, score };
+  });
+
+  // 검색어가 없으면 전체 반환(최신순 가정), 있으면 점수>0만
+  let out = terms.length || product || season || channel
+    ? scored.filter((s) => s.score > 0)
+    : scored;
+
+  out.sort((a, b) => b.score - a.score);
+  return out.slice(0, limit).map((s) => {
+    const a = s.asset;
+    return {
+      ...a,
+      matchedSlogans: (a.slogans || []).map((sid) => getSloganById(sid)).filter(Boolean),
+    };
+  });
+}
+
+// v1.4: 브랜드홈 검색 전 추천 태그/키워드 칩 (기획서: 태그 제안 → 클릭/직접입력)
+// context(product/season)를 반영해 우선순위 조정
+function getBrandSuggestChips({ product = "", season = "", limit = 10 } = {}) {
+  const assets = getBrandAssets();
+  const products = getProducts();
+
+  // 한글 태그 빈도 집계
+  const tagFreq = {};
+  assets.forEach((a) => {
+    (a.tags || []).forEach((t) => {
+      if (/[가-훣]/.test(t)) tagFreq[t] = (tagFreq[t] || 0) + 1;
+    });
+  });
+
+  const chips = [];
+  const pushed = new Set();
+  const add = (label, query, kind) => {
+    const key = label.toLowerCase();
+    if (pushed.has(key)) return;
+    pushed.add(key);
+    chips.push({ label, query: query || label, kind });
+  };
+
+  // 1) 컨텍스트 차종 먼저 (한글명 있고 generic term 아닐 때만)
+  if (product) {
+    const prod = products.find(
+      (p) => p.id === product || (p.name && p.name.toLowerCase() === String(product).toLowerCase())
+    );
+    const label = prod ? (prod.displayName?.ko || prod.name) : "";
+    // generic term(vehicle, ev 등) 또는 빈 값은 칩으로 추가하지 않음
+    if (label && /[가-훣]/.test(label)) add(String(label), String(label), "product");
+  }
+
+  // 2) 컨텍스트 시즌
+  const seasonKo = { spring: "봄", summer: "여름", autumn: "가을", winter: "겨울" };
+  if (season && seasonKo[season]) add(seasonKo[season], seasonKo[season], "season");
+
+  // 3) 인기 테마 태그 (빈도순)
+  Object.entries(tagFreq)
+    .sort((a, b) => b[1] - a[1])
+    .forEach(([tag]) => add(tag, tag, "tag"));
+
+  // 4) 시즌 전체(컨텍스트 없을 때 보완)
+  ["봄", "여름", "가을", "겨울"].forEach((s) => add(s, s, "season"));
+
+  return chips.slice(0, limit);
+}
+
+function getMetadata() {
+  return {
+    loadedAt,
+    policyDir: POLICY_DIR,
+    files: POLICY_FILES,
+    versions: Object.fromEntries(
+      Object.entries(cache).map(([k, v]) => [k, v?.version || null])
+    ),
+  };
+}
+
+async function reload() {
+  loadAll();
+  return getMetadata();
+}
+
+/* -------------------- Bootstrap -------------------- */
+loadAll();
+
+module.exports = {
+  getChannels,
+  getChannel,
+  getProducts,
+  getGenericProductTerms,
+  getProductAliases,
+  getRegions,
+  getRegionConfidenceRules,
+  getSeasons,
+  getSeasonByMonth,
+  getPersonaNamePool,
+  getIntentKeywords,
+  getAllIntents,
+  getOrdinalPatterns,
+  getPersonaHeuristics,
+  getCampaignThemes,
+  getCampaignTheme,
+  getObjectives,
+  getTemplateNamingRule,
+  getAllowedActions,
+  getPersonasLibrary,
+  getBrandAssets,
+  getBrandSlogans,
+  getSloganById,
+  searchBrandAssets,
+  getBrandSuggestChips,
+  getMetadata,
+  reload,
+};

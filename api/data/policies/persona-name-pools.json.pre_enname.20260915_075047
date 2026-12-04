@@ -1,0 +1,41 @@
+{
+  "version": "1.2",
+  "updatedAt": "2026-09-15T14:10:00+09:00",
+  "description": "지역별 마케터 페르소나용 이름 풀 - 현대차 법인 소속 마케터의 자연스러운 이름 flavor로 label/shortSummary 안에서 사용. displayName은 마케터 역할 핸들(예: 'SNS 퍼포먼스 카피라이터')을 우선한다.",
+  "marketerHandles": {
+    "ko": ["브랜드 CRM 리드", "SNS 퍼포먼스 카피라이터", "EV 브랜드 스토리텔러", "프리미엄 브랜드 에디터", "CRM 캠페인 매니저", "퍼포먼스 마케터"],
+    "en": ["Brand CRM Lead", "SNS Performance Copywriter", "EV Brand Storyteller", "Premium Brand Editor", "CRM Campaign Manager", "Lifestyle Marketer"]
+  },
+  "pools": {
+    "KR": {
+      "displayName": { "ko": "한국", "en": "Korea" },
+      "names": ["민준", "서윤", "지우", "하준", "서현", "도윤", "예린", "수아", "시우", "유진"],
+      "enabled": true
+    },
+    "JP": {
+      "displayName": { "ko": "일본", "en": "Japan" },
+      "names": ["Haru", "Yuna", "Ren", "Mio", "Sota", "Aoi", "Yui", "Minato", "Rin", "Koh"],
+      "enabled": true
+    },
+    "US": {
+      "displayName": { "ko": "미국", "en": "United States" },
+      "names": ["Alex", "Mia", "Leo", "Emma", "Noah", "Chloe", "Ethan", "Ava", "Lucas", "Zoe"],
+      "enabled": true
+    },
+    "EN": {
+      "displayName": { "ko": "영어권", "en": "English" },
+      "names": ["Alex", "Mia", "Leo", "Emma", "Noah", "Chloe", "Ethan", "Ava", "Lucas", "Zoe"],
+      "enabled": true
+    },
+    "EU": {
+      "displayName": { "ko": "유럽", "en": "Europe" },
+      "names": ["Alex", "Mia", "Leo", "Emma", "Noah", "Chloe", "Luca", "Sofia", "Theo", "Nina"],
+      "enabled": true
+    },
+    "global": {
+      "displayName": { "ko": "글로벌", "en": "Global" },
+      "names": ["Alex", "Mia", "Leo", "Emma", "Noah", "Chloe", "Ethan", "Ava", "Lucas", "Zoe"],
+      "enabled": true
+    }
+  }
+}

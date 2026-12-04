@@ -1,0 +1,37 @@
+{
+  "version": "1.1",
+  "updatedAt": "2026-08-25T09:32:00+09:00",
+  "description": "지역별 페르소나 표시 이름 풀 - 마케터가 현지 문화에 맞게 확장",
+  "pools": {
+    "KR": {
+      "displayName": { "ko": "한국", "en": "Korea" },
+      "names": ["민준", "서윤", "지우", "하준", "서현", "도윤", "예린", "수아", "시우", "유진"],
+      "enabled": true
+    },
+    "JP": {
+      "displayName": { "ko": "일본", "en": "Japan" },
+      "names": ["Haru", "Yuna", "Ren", "Mio", "Sota", "Aoi", "Yui", "Minato", "Rin", "Koh"],
+      "enabled": true
+    },
+    "US": {
+      "displayName": { "ko": "미국", "en": "United States" },
+      "names": ["Alex", "Mia", "Leo", "Emma", "Noah", "Chloe", "Ethan", "Ava", "Lucas", "Zoe"],
+      "enabled": true
+    },
+    "EN": {
+      "displayName": { "ko": "영어권", "en": "English" },
+      "names": ["Alex", "Mia", "Leo", "Emma", "Noah", "Chloe", "Ethan", "Ava", "Lucas", "Zoe"],
+      "enabled": true
+    },
+    "EU": {
+      "displayName": { "ko": "유럽", "en": "Europe" },
+      "names": ["Alex", "Mia", "Leo", "Emma", "Noah", "Chloe", "Luca", "Sofia", "Theo", "Nina"],
+      "enabled": true
+    },
+    "global": {
+      "displayName": { "ko": "글로벌", "en": "Global" },
+      "names": ["Alex", "Mia", "Leo", "Emma", "Noah", "Chloe", "Ethan", "Ava", "Lucas", "Zoe"],
+      "enabled": true
+    }
+  }
+}

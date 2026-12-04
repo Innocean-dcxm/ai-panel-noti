@@ -1,0 +1,105 @@
+{
+  "meta": {
+    "document_name": "Hyundai Digital Service UI Guidelines",
+    "version": "1.1",
+    "date": "November 2020"
+  },
+  "principles": {
+    "ux_keywords": ["flexible", "simple", "intuitive"],
+    "summary": [
+      "Use minimal layout",
+      "Focus on main content",
+      "Create flexible layouts for all devices"
+    ]
+  },
+  "branding": {
+    "logo": {
+      "preferred_orientation": "horizontal",
+      "preferred_color": "Hyundai Blue",
+      "minimum_sizes": {
+        "horizontal_logo_px": 40,
+        "vertical_logo_px": 35,
+        "symbol_px": 30
+      }
+    },
+    "typography": {
+      "headline_font": "Hyundai Sans Head",
+      "body_font": "Hyundai Sans Text",
+      "headline_min_size_pt": 13,
+      "leading": "150%",
+      "english_kerning": 0,
+      "korean_kerning": -25,
+      "headline_bold_not_recommended": true
+    },
+    "colors": {
+      "hyundai_blue": "#002c5f",
+      "hyundai_sand": "#e4dcd3",
+      "progressive_blue": "#007fa8",
+      "white": "#ffffff",
+      "light_sand": "#f6f3f2",
+      "active_red": "#e63312",
+      "black": "#000000",
+      "grey_light": "#cccccc",
+      "grey_dark": "#676767"
+    }
+  },
+  "web": {
+    "layout": {
+      "responsive_required": true,
+      "base_resolution_px": 1280,
+      "max_content_width_px": 1120,
+      "grid_system": 12
+    },
+    "components": {
+      "buttons": {
+        "contained_button_max_in_row": 4,
+        "contained_button_text_align": "center",
+        "text_button_should_be_short": true
+      },
+      "search_input": {
+        "recommended_position": "top_of_page",
+        "max_related_words": 5
+      }
+    }
+  },
+  "app": {
+    "components": {
+      "app_bar": {
+        "title_max_words": 12
+      },
+      "bottom_navigation": {
+        "min_menus": 3,
+        "max_menus": 5
+      },
+      "tabs": {
+        "min_tabs": 3,
+        "max_tabs": 5,
+        "scrollable_when_over_3": true
+      },
+      "contained_button": {
+        "one_primary_button_per_page_recommended": true
+      },
+      "notification": {
+        "positive_color": "#007fa8",
+        "negative_color": "#e63312"
+      }
+    }
+  },
+  "copy_ui_rules": {
+    "cta": [
+      "Use short CTA labels",
+      "Prefer 1 to 3 words for buttons",
+      "Use clear action verbs"
+    ],
+    "readability": [
+      "Prefer short paragraphs",
+      "Maintain mobile-first readability",
+      "Prioritize clarity over decoration"
+    ],
+    "donts": [
+      "Do not overload screens with too many primary actions",
+      "Do not use overly long button labels",
+      "Do not use unsupported brand colors"
+    ]
+  }
+}

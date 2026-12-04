@@ -1,0 +1,132 @@
+{
+  "version": "1.2",
+  "updatedAt": "2026-09-04T12:10:00+09:00",
+  "description": "지역/국가 매핑 정책 - 신규 법인 진출 시 추가. v1.2: 국가별 Persona/Marketing Context 추가(기획서 §3.1)",
+  "regions": [
+    {
+      "id": "KR",
+      "displayName": { "ko": "한국", "en": "Korea", "ja": "韓国" },
+      "countries": ["KR"],
+      "timezones": ["asia/seoul"],
+      "languages": ["ko"],
+      "defaultLanguage": "ko",
+      "marketingContext": {
+        "tone": "친근하면서 신뢰감 있는 톤, 트렌디하지만 과하지 않게",
+        "privacy": "개인정보 수신동의 명확히, 정보성/광고성 구분 중요",
+        "communication": "모바일 메신저(카카오/RCS) 친화적, 간결하고 시각적",
+        "interests": ["신기술/EV 관심 높음", "가족 안전", "프리미엄 가치", "가성비"],
+        "channelPreference": ["rcs", "kakao", "push"]
+      },
+      "enabled": true
+    },
+    {
+      "id": "JP",
+      "displayName": { "ko": "일본", "en": "Japan", "ja": "日本" },
+      "countries": ["JP"],
+      "timezones": ["asia/tokyo"],
+      "languages": ["ja"],
+      "defaultLanguage": "ja",
+      "marketingContext": {
+        "tone": "정중하고 예의 바른 격식체, 절제된 표현",
+        "privacy": "프라이버시 매우 민감, 과한 프로모션 자제",
+        "communication": "신뢰·품질 강조, 디테일과 정확성 중시",
+        "interests": ["신뢰성/품질", "연비/효율", "안전", "장기 소유가치"],
+        "channelPreference": ["push", "email"]
+      },
+      "enabled": true
+    },
+    {
+      "id": "US",
+      "displayName": { "ko": "미국", "en": "United States", "ja": "アメリカ" },
+      "countries": ["US"],
+      "timezones": ["america/los_angeles", "america/new_york", "america/chicago", "america/denver"],
+      "languages": ["en"],
+      "defaultLanguage": "en",
+      "marketingContext": {
+        "tone": "자신감 있고 활기찬 톤, 혜택/가치 직접적으로 강조",
+        "privacy": "옵트인 기반, 명확한 CTA 선호",
+        "communication": "라이프스타일·성능 소구, 프로모션 반응 좋음",
+        "interests": ["성능/스타일", "가족 로드트립", "가치/워런티", "EV 인센티브"],
+        "channelPreference": ["push", "sms", "email"]
+      },
+      "enabled": true
+    },
+    {
+      "id": "EU",
+      "displayName": { "ko": "유럽", "en": "Europe", "ja": "ヨーロッパ" },
+      "countries": ["DE", "FR", "IT", "ES", "UK", "NL", "BE", "AT"],
+      "timezones": ["europe/berlin", "europe/paris", "europe/rome", "europe/madrid", "europe/london"],
+      "languages": ["en", "de", "fr", "it", "es"],
+      "defaultLanguage": "en",
+      "marketingContext": {
+        "tone": "절제되고 신뢰감 있는 톤, 지속가능성 가치 강조",
+        "privacy": "GDPR 준수, 프라이버시 매우 민감, 명시적 동의 필수",
+        "communication": "환경/효율/기술 소구, 과장 자제",
+        "interests": ["지속가능성/친환경", "EV/수소", "안전", "디자인"],
+        "channelPreference": ["email", "push"]
+      },
+      "countryOverrides": {
+        "DE": {
+          "displayName": "독일",
+          "tone": "보수적이고 격식 있는 톤, 사실 기반 신뢰 소구",
+          "privacy": "프라이버시 매우 민감, 데이터 최소 수집 선호",
+          "communication": "격식체(Sie) 선호, 기술/엔지니어링 신뢰 강조",
+          "interests": ["EV 관심 높음", "엔지니어링/품질", "환경 규제 대응", "효율"]
+        },
+        "FR": {
+          "displayName": "프랑스",
+          "tone": "세련되고 감성적인 톤, 디자인·라이프스타일 강조",
+          "interests": ["디자인/스타일", "친환경", "도심 모빌리티"]
+        }
+      },
+      "enabled": true
+    },
+    {
+      "id": "SEA",
+      "displayName": { "ko": "동남아", "en": "Southeast Asia", "ja": "東南アジア" },
+      "countries": ["ID", "TH", "VN", "MY", "PH", "SG"],
+      "timezones": ["asia/jakarta", "asia/bangkok", "asia/ho_chi_minh", "asia/kuala_lumpur", "asia/manila", "asia/singapore"],
+      "languages": ["en", "id", "th", "vi", "ms"],
+      "defaultLanguage": "en",
+      "marketingContext": {
+        "tone": "친근하고 활기찬 톤, 혜택·프로모션 적극 소구",
+        "privacy": "옵트인 기반, 프로모션 수용도 높음",
+        "communication": "모바일/WhatsApp 중심, 로컬 언어 선호, 시각적 콘텐츠 효과적",
+        "interests": ["가성비/프로모션", "가족", "SUV/실용성", "모바일 라이프"],
+        "channelPreference": ["whatsapp", "sms"]
+      },
+      "countryOverrides": {
+        "ID": {
+          "displayName": "인도네시아",
+          "tone": "친근하고 프로모션 지향적, 커뮤니티/가족 강조",
+          "communication": "WhatsApp 중심, 로컬 언어(Bahasa) 선호, 프로모션 반응 매우 높음",
+          "interests": ["가성비", "가족/커뮤니티", "프로모션 혜택", "실용성"]
+        }
+      },
+      "enabled": true
+    },
+    {
+      "id": "global",
+      "displayName": { "ko": "글로벌", "en": "Global", "ja": "グローバル" },
+      "countries": [],
+      "timezones": [],
+      "languages": ["en"],
+      "defaultLanguage": "en",
+      "marketingContext": {
+        "tone": "브랜드 일관성 있는 신뢰감 있는 톤",
+        "privacy": "지역 규제 준수, 명시적 동의 기반",
+        "communication": "명확하고 보편적인 소구",
+        "interests": ["안전", "품질", "지속가능성"],
+        "channelPreference": ["push", "email"]
+      },
+      "isFallback": true,
+      "enabled": true
+    }
+  ],
+  "confidenceRules": {
+    "country": "high",
+    "timezone": "medium",
+    "language": "medium",
+    "none": "low"
+  }
+}

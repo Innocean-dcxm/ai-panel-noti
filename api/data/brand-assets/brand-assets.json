@@ -1,0 +1,35 @@
+{
+  "version": "1.1",
+  "updatedAt": "2026-09-04T11:08:00+09:00",
+  "description": "현대자동차 브랜드홈 이미지/슬로건 카탈로그 — AI 패널 브랜드홈 검색용. 이미지는 서버(sidepanel/brand-images/)에 호스팅.",
+  "brand": "Hyundai",
+  "imageBase": "/sidepanel/brand-images/",
+  "slogans": [
+    { "id": "sl_progress", "text": "Progress for Humanity", "textKo": "휴머니티를 향한 진보", "tags": ["brand", "vision", "global"] },
+    { "id": "sl_next_now", "text": "Next Starts Now", "textKo": "미래는 지금 여기서부터", "tags": ["future", "innovation", "campaign"] },
+    { "id": "sl_new_thinking", "text": "New Thinking. New Possibilities.", "textKo": "새로운 생각, 새로운 가능성", "tags": ["brand", "classic"] },
+    { "id": "sl_quality", "text": "Quality Isn't a Luxury", "textKo": "품질은 사치가 아니다", "tags": ["quality", "campaign", "premium"] },
+    { "id": "sl_real_mobility", "text": "Real Mobility, Connecting the Future", "textKo": "리얼 모빌리티, 미래를 연결하다", "tags": ["mobility", "future", "ev"] },
+    { "id": "sl_ev_ready", "text": "The Future is Charged", "textKo": "미래는 충전됩니다", "tags": ["ev", "sustainability", "ioniq"] },
+    { "id": "sl_family", "text": "Every Journey, Together", "textKo": "모든 여정을 함께", "tags": ["family", "lifestyle", "suv"] },
+    { "id": "sl_drive_new", "text": "Drive Into a New Season", "textKo": "새로운 계절로 드라이브", "tags": ["seasonal", "lifestyle"] }
+  ],
+  "assets": [
+    { "id": "img_kona_coast", "title": "코나 해안 드라이브", "titleEn": "Kona Coastal Drive", "product": "kona", "season": "summer", "channel": ["whatsapp","rcs"], "tags": ["suv","coast","summer","여름","해안","드라이브","레저"], "slogans": ["sl_drive_new","sl_family"], "url": "/sidepanel/brand-images/hyundai_kona_coast.jpg", "aspectRatio": "16:9" },
+    { "id": "img_santafe_family", "title": "싼타페 가족 캠핑", "titleEn": "Santa Fe Family Camping", "product": "santafe", "season": "autumn", "channel": ["whatsapp","rcs"], "tags": ["suv","family","camping","가족","캠핑","아웃도어","나들이"], "slogans": ["sl_family"], "url": "/sidepanel/brand-images/hyundai_santafe_family.jpg", "aspectRatio": "16:9" },
+    { "id": "img_ioniq6_highway", "title": "아이오닉6 고속도로 선셋", "titleEn": "IONIQ 6 Highway Sunset", "product": "ioniq6", "season": "all", "channel": ["whatsapp","rcs"], "tags": ["ev","sedan","highway","전기차","고속도로","프리미엄"], "slogans": ["sl_ev_ready","sl_real_mobility"], "url": "/sidepanel/brand-images/hyundai_ioniq6_highway.jpg", "aspectRatio": "16:9" },
+    { "id": "img_casper_urban", "title": "캐스퍼 도심 라이프스타일", "titleEn": "Casper Urban Lifestyle", "product": "casper", "season": "all", "channel": ["whatsapp","rcs"], "tags": ["city","compact","young","도심","컴팩트","카페","라이프스타일"], "slogans": ["sl_next_now","sl_new_thinking"], "url": "/sidepanel/brand-images/hyundai_casper_urban.jpg", "aspectRatio": "16:9" },
+    { "id": "img_tucson_night", "title": "투싼 도심 야경", "titleEn": "Tucson City Night", "product": "tucson", "season": "all", "channel": ["whatsapp","rcs"], "tags": ["suv","city","night","도심","야경","세련","도시"], "slogans": ["sl_new_thinking","sl_next_now"], "url": "/sidepanel/brand-images/hyundai_tucson_night.jpg", "aspectRatio": "16:9" },
+    { "id": "img_nexo_nature", "title": "넥쏘 수소 자연", "titleEn": "NEXO Hydrogen Nature", "product": "nexo", "season": "spring", "channel": ["whatsapp","rcs"], "tags": ["hydrogen","eco","nature","수소차","친환경","자연","지속가능"], "slogans": ["sl_real_mobility","sl_progress"], "url": "/sidepanel/brand-images/hyundai_nexo_nature.jpg", "aspectRatio": "16:9" },
+    { "id": "img_avante_dynamic", "title": "아반떼 다이나믹 드라이브", "titleEn": "Avante Dynamic Drive", "product": "avante", "season": "all", "channel": ["whatsapp","rcs"], "tags": ["sedan","sport","dynamic","세단","스포티","드라이브","곡선도로"], "slogans": ["sl_new_thinking"], "url": "/sidepanel/brand-images/hyundai_avante_dynamic.jpg", "aspectRatio": "16:9" },
+    { "id": "img_ev_charging_lifestyle", "title": "전기차 홈 충전 라이프", "titleEn": "EV Home Charging Life", "product": "ioniq5", "season": "all", "channel": ["whatsapp","rcs"], "tags": ["ev","charging","home","family","전기차","충전","집","가족","저녁"], "slogans": ["sl_ev_ready","sl_family"], "url": "/sidepanel/brand-images/hyundai_ev_charging_lifestyle.jpg", "aspectRatio": "16:9" },
+    { "id": "img_showroom_premium", "title": "프리미엄 쇼룸", "titleEn": "Premium Showroom", "product": "brand", "season": "all", "channel": ["whatsapp","rcs"], "tags": ["showroom","premium","brand","전시장","쇼룸","프리미엄","브랜드경험"], "slogans": ["sl_quality","sl_progress"], "url": "/sidepanel/brand-images/hyundai_showroom_premium.jpg", "aspectRatio": "16:9" },
+    { "id": "img_family_journey", "title": "가족 로드트립", "titleEn": "Family Road Trip", "product": "palisade", "season": "autumn", "channel": ["whatsapp","rcs"], "tags": ["family","road trip","suv","가족","여정","로드트립","노을","감성"], "slogans": ["sl_family"], "url": "/sidepanel/brand-images/hyundai_family_journey.jpg", "aspectRatio": "16:9" },
+    { "id": "img_winter_drive", "title": "겨울 설산 드라이브", "titleEn": "Winter Snow Drive", "product": "santafe", "season": "winter", "channel": ["whatsapp","rcs"], "tags": ["winter","snow","suv","겨울","눈","설산","안전","드라이브"], "slogans": ["sl_drive_new","sl_quality"], "url": "/sidepanel/brand-images/hyundai_winter_drive.jpg", "aspectRatio": "16:9" },
+    { "id": "img_spring_bloom", "title": "봄 벚꽃 드라이브", "titleEn": "Spring Blossom Drive", "product": "sonata", "season": "spring", "channel": ["whatsapp","rcs"], "tags": ["spring","blossom","sedan","봄","벚꽃","드라이브","세단","감성"], "slogans": ["sl_drive_new"], "url": "/sidepanel/brand-images/hyundai_spring_bloom.jpg", "aspectRatio": "16:9" },
+    { "id": "img_tech_interior", "title": "디지털 콕핏 인테리어", "titleEn": "Digital Cockpit Interior", "product": "ioniq6", "season": "all", "channel": ["whatsapp","rcs"], "tags": ["interior","tech","cockpit","인테리어","실내","디지털","콕핏","첨단"], "slogans": ["sl_new_thinking","sl_progress"], "url": "/sidepanel/brand-images/hyundai_tech_interior.jpg", "aspectRatio": "16:9" },
+    { "id": "img_test_drive_event", "title": "시승 이벤트", "titleEn": "Test Drive Event", "product": "brand", "season": "all", "channel": ["whatsapp","rcs"], "tags": ["event","test drive","dealership","시승","이벤트","전시장","프로모션"], "slogans": ["sl_next_now"], "url": "/sidepanel/brand-images/hyundai_test_drive_event.jpg", "aspectRatio": "16:9" },
+    { "id": "img_urban_night_ev", "title": "네온 도심 EV 야간", "titleEn": "Neon City EV Night", "product": "ioniq5", "season": "all", "channel": ["whatsapp","rcs"], "tags": ["ev","night","neon","city","전기차","야간","네온","도심","미래"], "slogans": ["sl_next_now","sl_ev_ready"], "url": "/sidepanel/brand-images/hyundai_urban_night_ev.jpg", "aspectRatio": "16:9" },
+    { "id": "img_summer_beach", "title": "여름 해변 서핑", "titleEn": "Summer Beach Surf", "product": "tucson", "season": "summer", "channel": ["whatsapp","rcs"], "tags": ["summer","beach","surf","suv","여름","해변","서핑","휴가","레저"], "slogans": ["sl_drive_new","sl_family"], "url": "/sidepanel/brand-images/hyundai_summer_beach.jpg", "aspectRatio": "16:9" }
+  ]
+}

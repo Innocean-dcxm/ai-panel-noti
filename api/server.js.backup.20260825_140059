@@ -1,0 +1,1737 @@
+const express = require("express");
+const crypto = require("crypto");
+const {
+  BedrockRuntimeClient,
+  InvokeModelCommand,
+} = require("@aws-sdk/client-bedrock-runtime");
+
+const {
+  mcpHealthCheck,
+  listMcpTools,
+  generateImageViaMcp,
+} = require("./lib/mcp-client");
+
+const {
+  getRedisClient,
+  getSession,
+  setSession,
+  buildSessionPayload,
+  SESSION_TTL_SECONDS,
+} = require("./lib/session-store");
+
+const app = express();
+const port = process.env.PORT || 3301;
+
+const REGION = process.env.AWS_REGION || "ap-northeast-2";
+const MODEL_ID =
+  process.env.BEDROCK_MODEL_ID ||
+  "anthropic.claude-3-5-sonnet-20240620-v1:0";
+
+const bedrock = new BedrockRuntimeClient({
+  region: REGION,
+});
+
+app.use(express.json({ limit: "2mb" }));
+
+/* ------------------------------------------------------------------ */
+/* HELPERS                                                             */
+/* ------------------------------------------------------------------ */
+
+function normalizeText(value) {
+  return String(value || "").toLowerCase().trim();
+}
+
+function hasAny(text, keywords) {
+  return keywords.some((keyword) => text.includes(keyword));
+}
+
+function slugify(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^\w가-힣]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .replace(/_+/g, "_");
+}
+
+function getLanguageFromContext(context, userInput) {
+  const ctxLang = String(context?.language || "").toLowerCase();
+  if (ctxLang.startsWith("ko")) return "ko";
+  if (ctxLang.startsWith("en")) return "en";
+  if (ctxLang.startsWith("ja")) return "ja";
+  return /[가-힣]/.test(String(userInput || "")) ? "ko" : "en";
+}
+
+function ensureSessionId(sessionId) {
+  if (sessionId && String(sessionId).trim()) return String(sessionId).trim();
+  return crypto.randomUUID();
+}
+
+function detectImageIntent(userInput) {
+  const text = normalizeText(userInput);
+  return hasAny(text, [
+    "이미지",
+    "배너",
+    "비주얼",
+    "visual",
+    "hero image",
+    "kv",
+    "creative",
+    "크리에이티브",
+    "image",
+    "generate image",
+    "이미지 만들어",
+    "이미지 생성",
+  ]);
+}
+
+function detectPersonaIntent(userInput) {
+  const text = normalizeText(userInput);
+  return hasAny(text, [
+    "persona",
+    "personas",
+    "페르소나",
+    "타겟 페르소나",
+    "캠페인 페르소나",
+    "고객 페르소나",
+    "audience persona",
+    "customer persona",
+    "segment persona",
+  ]);
+}
+
+function detectPersonaBasedCopyIntent(userInput, context) {
+  const text = normalizeText(userInput);
+  const hasSelectedPersona = !!context?.selectedPersona;
+
+  return (
+    hasSelectedPersona ||
+    hasAny(text, [
+      "이 페르소나로",
+      "선택한 페르소나",
+      "selected persona",
+      "use this persona",
+      "use persona",
+      "with this persona",
+      "using persona",
+      "이 타겟으로",
+      "이 고객상으로",
+      "메시지 작성",
+      "문구 작성",
+      "좌측에 반영",
+      "apply to left panel",
+      "write message",
+      "create message",
+      "generate message",
+      "카피 작성",
+      "copy 써줘",
+      "copy 작성",
+      "메시지 만들어줘",
+    ])
+  );
+}
+
+function detectCampaignRecommendationIntent(userInput) {
+  const text = normalizeText(userInput);
+  return hasAny(text, [
+    "추천",
+    "제안",
+    "어떤 캠페인",
+    "무슨 캠페인",
+    "캠페인 추천",
+    "시즌에 맞는",
+    "좋은 캠페인",
+    "recommend",
+    "suggest",
+    "campaign idea",
+    "campaign recommendation",
+    "what campaign",
+    "seasonal campaign",
+  ]);
+}
+
+function buildChannelContext(context) {
+  const channel = String(context?.channel || "whatsapp").toLowerCase();
+
+  const channelRules = {
+    whatsapp: {
+      name: "WhatsApp",
+      tone: "mobile-first, short, readable, CTA-driven",
+      recommendedFields: ["templateName", "header", "body", "buttonText"],
+      templatePrefix: "wa",
+    },
+    rcs: {
+      name: "RCS",
+      tone: "rich, descriptive, brand-forward",
+      recommendedFields: ["templateName", "header", "body", "buttonText"],
+      templatePrefix: "rcs",
+    },
+    headunit: {
+      name: "HeadUnit",
+      tone: "clear, safe, concise, glanceable while driving",
+      recommendedFields: ["templateName", "header", "body"],
+      templatePrefix: "hu",
+    },
+  };
+
+  return {
+    channel,
+    ...(channelRules[channel] || channelRules.whatsapp),
+  };
+}
+
+function localizeSeason(season, lang = "ko") {
+  if (lang !== "ko") return season;
+
+  const map = {
+    spring: "봄",
+    summer: "여름",
+    autumn: "가을",
+    winter: "겨울",
+  };
+
+  return map[season] || season;
+}
+
+function buildTemporalContext() {
+  const now = new Date();
+  const month = now.getMonth() + 1;
+  const year = now.getFullYear();
+
+  let season = "spring";
+  if ([12, 1, 2].includes(month)) season = "winter";
+  else if ([3, 4, 5].includes(month)) season = "spring";
+  else if ([6, 7, 8].includes(month)) season = "summer";
+  else if ([9, 10, 11].includes(month)) season = "autumn";
+
+  const quarter =
+    month <= 3 ? "Q1" :
+    month <= 6 ? "Q2" :
+    month <= 9 ? "Q3" : "Q4";
+
+  return {
+    nowIso: now.toISOString(),
+    year,
+    month,
+    quarter,
+    season,
+    source: "server_date",
+    confidence: "high",
+  };
+}
+
+function buildRegionContext(context = {}) {
+  const country = String(context?.country || context?.market || "").toUpperCase();
+  const language = String(context?.language || "").toLowerCase();
+  const timezone = String(context?.timezone || "").toLowerCase();
+
+  let inferredRegion = "global";
+  let confidence = "low";
+  let source = "unknown";
+
+  if (country) {
+    source = "context.country";
+    confidence = "high";
+
+    if (country === "KR") inferredRegion = "KR";
+    else if (country === "JP") inferredRegion = "JP";
+    else if (country === "US") inferredRegion = "US";
+    else if (["DE", "FR", "IT", "ES", "UK"].includes(country)) inferredRegion = "EU";
+    else inferredRegion = country;
+  } else if (timezone) {
+    source = "context.timezone";
+    confidence = "medium";
+
+    if (timezone.includes("seoul")) inferredRegion = "KR";
+    else if (timezone.includes("tokyo")) inferredRegion = "JP";
+    else if (
+      timezone.includes("los_angeles") ||
+      timezone.includes("new_york") ||
+      timezone.includes("chicago")
+    ) inferredRegion = "US";
+  } else if (language) {
+    source = "context.language";
+    confidence = "medium";
+
+    if (language.startsWith("ko")) inferredRegion = "KR";
+    else if (language.startsWith("ja")) inferredRegion = "JP";
+    else if (language.startsWith("en")) inferredRegion = "EN";
+  }
+
+  return {
+    country: country || null,
+    language: language || null,
+    timezone: timezone || null,
+    inferredRegion,
+    confidence,
+    source,
+  };
+}
+
+function extractProductInfo(context = {}, userInput = "") {
+  const text = normalizeText(userInput);
+
+  const knownProducts = [
+    "palisade",
+    "casper",
+    "ioniq 5",
+    "ioniq 6",
+    "ioniq 9",
+    "kona",
+    "nexo",
+    "santa fe",
+    "tucson",
+    "avante",
+    "sonata",
+    "팰리세이드",
+    "캐스퍼",
+    "아이오닉5",
+    "아이오닉 5",
+    "아이오닉6",
+    "아이오닉 6",
+    "아이오닉9",
+    "아이오닉 9",
+    "코나",
+    "넥쏘",
+    "싼타페",
+    "투싼",
+    "아반떼",
+    "쏘나타",
+    "전기차",
+    "수소차",
+    "ev",
+    "electric vehicle",
+    "hybrid",
+    "phev",
+  ];
+
+  const matched = knownProducts.find((p) =>
+    text.includes(normalizeText(p))
+  );
+
+  return {
+    product:
+      context?.product ||
+      context?.vehicle ||
+      context?.model ||
+      matched ||
+      null,
+    source:
+      context?.product || context?.vehicle || context?.model
+        ? "context"
+        : matched
+        ? "user_input"
+        : "missing",
+  };
+}
+
+function detectMissingCampaignInfo(context = {}, userInput = "") {
+  const productInfo = extractProductInfo(context, userInput);
+
+  return {
+    needsProduct: !productInfo.product,
+    productInfo,
+  };
+}
+
+function needsContextConfirmation(regionContext, temporalContext, productCheck) {
+  return (
+    regionContext.confidence !== "high" ||
+    !temporalContext.season ||
+    productCheck.needsProduct
+  );
+}
+
+function suggestCampaignTheme({
+  channelContext,
+  temporalContext,
+  regionContext,
+  productInfo,
+}) {
+  const channel = channelContext?.channel || "whatsapp";
+  const season = temporalContext?.season || "spring";
+  const region = regionContext?.inferredRegion || "global";
+  const product = productInfo?.product || "vehicle";
+
+  let recommendedObjective = "awareness";
+  let recommendedTheme = "seasonal campaign";
+  let recommendedPersonaHint = "broad lifestyle-fit audience";
+  let displayTheme = recommendedTheme;
+
+  if (channel === "whatsapp") {
+    recommendedObjective = "test_drive";
+
+    if (season === "spring") {
+      recommendedTheme = `${product} spring outing / family drive campaign`;
+      displayTheme = `${product} 봄 가족 드라이브 캠페인`;
+      recommendedPersonaHint = "weekend lifestyle / family mobility persona";
+    } else if (season === "summer") {
+      recommendedTheme = `${product} summer trip / cooling comfort campaign`;
+      displayTheme = `${product} 여름 여행 / 쾌적 주행 캠페인`;
+      recommendedPersonaHint = "vacation / comfort-seeking persona";
+    } else if (season === "autumn") {
+      recommendedTheme = `${product} holiday / long-drive campaign`;
+      displayTheme = `${product} 가을 장거리 드라이브 캠페인`;
+      recommendedPersonaHint = "premium leisure / road-trip persona";
+    } else {
+      recommendedTheme = `${product} winter safety / warm comfort campaign`;
+      displayTheme = `${product} 겨울 안전 / 따뜻한 이동 캠페인`;
+      recommendedPersonaHint = "safety-first / seasonal confidence persona";
+    }
+  }
+
+  if (channel === "headunit") {
+    recommendedObjective = "owner_engagement";
+    recommendedTheme = `${product} seasonal safety, maintenance, and driving tips`;
+    displayTheme = `${product} 시즌별 안전 / 관리 정보 캠페인`;
+    recommendedPersonaHint = "existing owner / utility-focused persona";
+  }
+
+  if (channel === "rcs") {
+    recommendedObjective = "rich_promotion";
+    recommendedTheme = `${product} rich visual promotion campaign`;
+    displayTheme = `${product} 리치 비주얼 프로모션 캠페인`;
+    recommendedPersonaHint = "feature-discovery / design-oriented persona";
+  }
+
+  return {
+    region,
+    season,
+    channel,
+    product,
+    recommendedObjective,
+    recommendedTheme,
+    displayTheme,
+    recommendedPersonaHint,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* PERSONA LOCAL NAME POOLS                                            */
+/* ------------------------------------------------------------------ */
+
+const PERSONA_NAME_POOLS = {
+  KR: ["민준", "서윤", "지우", "하준", "서현", "도윤", "예린", "수아", "시우", "유진"],
+  JP: ["Haru", "Yuna", "Ren", "Mio", "Sota", "Aoi", "Yui", "Minato", "Rin", "Koh"],
+  EN: ["Alex", "Mia", "Leo", "Emma", "Noah", "Chloe", "Ethan", "Ava", "Lucas", "Zoe"],
+  US: ["Alex", "Mia", "Leo", "Emma", "Noah", "Chloe", "Ethan", "Ava", "Lucas", "Zoe"],
+  EU: ["Alex", "Mia", "Leo", "Emma", "Noah", "Chloe", "Luca", "Sofia", "Theo", "Nina"],
+  global: ["Alex", "Mia", "Leo", "Emma", "Noah", "Chloe", "Ethan", "Ava", "Lucas", "Zoe"],
+};
+
+function getLocalizedPersonaNamePool(regionContext, lang) {
+  if (regionContext?.inferredRegion && PERSONA_NAME_POOLS[regionContext.inferredRegion]) {
+    return PERSONA_NAME_POOLS[regionContext.inferredRegion];
+  }
+
+  if (lang === "ko") return PERSONA_NAME_POOLS.KR;
+  if (lang === "ja") return PERSONA_NAME_POOLS.JP;
+  return PERSONA_NAME_POOLS.EN;
+}
+
+function assignDisplayNamesToPersonas(personas, regionContext, lang) {
+  const pool = [...getLocalizedPersonaNamePool(regionContext, lang)];
+  const used = new Set();
+
+  return personas.map((persona, index) => {
+    let displayName = String(persona.displayName || persona.name || "").trim();
+
+    if (!displayName) {
+      let candidate = pool[index] || pool[0] || `Persona ${index + 1}`;
+      let guard = 0;
+      while (used.has(candidate) && guard < pool.length) {
+        candidate = pool[(index + guard + 1) % pool.length];
+        guard += 1;
+      }
+      displayName = candidate;
+    }
+
+    used.add(displayName);
+
+    return {
+      ...persona,
+      id: persona.id || `persona_${index + 1}`,
+      displayName,
+      name: displayName,
+    };
+  });
+}
+
+function normalizePersonas(personas, regionContext, lang) {
+  if (!Array.isArray(personas)) return [];
+
+  const cleaned = personas
+    .map((p, index) => {
+      if (!p || typeof p !== "object") return null;
+
+      return {
+        id:
+          typeof p.id === "string" && p.id.trim()
+            ? p.id.trim()
+            : `persona_${index + 1}`,
+        displayName: String(p.displayName || p.name || "").trim(),
+        name: String(p.name || p.displayName || "").trim(),
+        label: String(p.label || "").trim(),
+        shortSummary: String(p.shortSummary || "").trim(),
+        ageRange: String(p.ageRange || "").trim(),
+        lifeStage: String(p.lifeStage || "").trim(),
+        motivation: String(p.motivation || "").trim(),
+        barrier: String(p.barrier || "").trim(),
+        preferredValue: String(p.preferredValue || "").trim(),
+        messageAngle: String(p.messageAngle || "").trim(),
+        recommendedCta: String(p.recommendedCta || "").trim(),
+      };
+    })
+    .filter(Boolean)
+    .slice(0, 3);
+
+  return assignDisplayNamesToPersonas(cleaned, regionContext, lang);
+}
+
+function normalizeSelectedPersona(selectedPersona) {
+  if (!selectedPersona || typeof selectedPersona !== "object") return null;
+
+  return {
+    id: String(selectedPersona.id || "").trim(),
+    displayName: String(selectedPersona.displayName || selectedPersona.name || "").trim(),
+    name: String(selectedPersona.name || selectedPersona.displayName || "").trim(),
+    label: String(selectedPersona.label || "").trim(),
+    shortSummary: String(selectedPersona.shortSummary || "").trim(),
+    ageRange: String(selectedPersona.ageRange || "").trim(),
+    lifeStage: String(selectedPersona.lifeStage || "").trim(),
+    motivation: String(selectedPersona.motivation || "").trim(),
+    barrier: String(selectedPersona.barrier || "").trim(),
+    preferredValue: String(selectedPersona.preferredValue || "").trim(),
+    messageAngle: String(selectedPersona.messageAngle || "").trim(),
+    recommendedCta: String(selectedPersona.recommendedCta || "").trim(),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* SMART PERSONA MATCHER                                               */
+/* ------------------------------------------------------------------ */
+
+function extractOrdinalIndex(text) {
+  const normalized = normalizeText(text);
+
+  const rules = [
+    { patterns: ["1번", "첫 번째", "첫째", "one", "first", "1st"], index: 0 },
+    { patterns: ["2번", "두 번째", "둘째", "two", "second", "2nd"], index: 1 },
+    { patterns: ["3번", "세 번째", "셋째", "three", "third", "3rd"], index: 2 },
+  ];
+
+  for (const rule of rules) {
+    if (rule.patterns.some((p) => normalized.includes(normalizeText(p)))) {
+      return rule.index;
+    }
+  }
+
+  return null;
+}
+
+function buildPersonaSearchTerms(persona) {
+  const terms = new Set();
+
+  [
+    persona.id,
+    persona.displayName,
+    persona.name,
+    persona.label,
+    persona.shortSummary,
+    persona.lifeStage,
+    persona.preferredValue,
+    persona.messageAngle,
+  ].forEach((value) => {
+    const v = normalizeText(value);
+    if (v) terms.add(v);
+  });
+
+  const heuristics = [
+    ["가족", "패밀리", "family", "아빠", "엄마", "부모"],
+    ["워킹맘", "working mom", "직장맘"],
+    ["아웃도어", "outdoor", "캠핑", "등산", "골프"],
+    ["프리미엄", "premium", "고급감", "임원"],
+    ["실용", "practical", "효율", "다재다능"],
+    ["안전", "safety"],
+    ["도심", "urban", "출퇴근"],
+  ];
+
+  const personaBlob = normalizeText(
+    [
+      persona.label,
+      persona.shortSummary,
+      persona.lifeStage,
+      persona.preferredValue,
+      persona.messageAngle,
+    ].join(" ")
+  );
+
+  heuristics.forEach((group) => {
+    if (group.some((term) => personaBlob.includes(normalizeText(term)))) {
+      group.forEach((term) => terms.add(normalizeText(term)));
+    }
+  });
+
+  return Array.from(terms).filter(Boolean);
+}
+
+function findSelectedPersonaFromInput(userInput, personas = []) {
+  const text = normalizeText(userInput);
+  if (!Array.isArray(personas) || personas.length === 0) return null;
+
+  const ordinalIndex = extractOrdinalIndex(text);
+  if (ordinalIndex !== null && personas[ordinalIndex]) {
+    return normalizeSelectedPersona(personas[ordinalIndex]);
+  }
+
+  let bestMatch = null;
+  let bestScore = 0;
+
+  for (const persona of personas) {
+    const searchTerms = buildPersonaSearchTerms(persona);
+    let score = 0;
+
+    searchTerms.forEach((term) => {
+      if (term && text.includes(term)) {
+        if (
+          term === normalizeText(persona.displayName) ||
+          term === normalizeText(persona.name)
+        ) {
+          score += 5;
+        } else if (term === normalizeText(persona.label)) {
+          score += 4;
+        } else {
+          score += 1;
+        }
+      }
+    });
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestMatch = persona;
+    }
+  }
+
+  return bestScore > 0 ? normalizeSelectedPersona(bestMatch) : null;
+}
+
+/* ------------------------------------------------------------------ */
+/* BEDROCK                                                             */
+/* ------------------------------------------------------------------ */
+
+async function callBedrock(prompt) {
+  const payload = {
+    anthropic_version: "bedrock-2023-05-31",
+    max_tokens: 1600,
+    temperature: 0.4,
+    messages: [
+      {
+        role: "user",
+        content: [{ type: "text", text: prompt }],
+      },
+    ],
+  };
+
+  const command = new InvokeModelCommand({
+    modelId: MODEL_ID,
+    contentType: "application/json",
+    accept: "application/json",
+    body: JSON.stringify(payload),
+  });
+
+  const response = await bedrock.send(command);
+  const raw = Buffer.from(response.body).toString("utf-8");
+  const parsed = JSON.parse(raw);
+
+  return parsed?.content?.[0]?.text || "{}";
+}
+
+function safeJsonParse(text) {
+  try {
+    return JSON.parse(text);
+  } catch (err) {
+    const match = String(text || "").match(/\{[\s\S]*\}/);
+    if (!match) return null;
+
+    try {
+      return JSON.parse(match[0]);
+    } catch (err2) {
+      return null;
+    }
+  }
+}
+
+function normalizeActions(actions) {
+  if (!Array.isArray(actions)) return [];
+
+  const allowedTypes = new Set([
+    "fill_form",
+    "patch_field",
+    "set_category",
+    "set_message_type",
+    "clear_field",
+  ]);
+
+  const allowedFields = new Set([
+    "templateName",
+    "header",
+    "body",
+    "buttonText",
+    "businessProfile",
+    "senderNumber",
+    "language",
+    "brief",
+  ]);
+
+  return actions
+    .filter((action) => action && allowedTypes.has(action.type))
+    .map((action) => {
+      if (action.type === "fill_form") {
+        const fields = {};
+        const src = action.fields || {};
+        Object.keys(src).forEach((key) => {
+          if (allowedFields.has(key) && typeof src[key] === "string") {
+            fields[key] = src[key];
+          }
+        });
+        return { type: "fill_form", fields };
+      }
+
+      if (action.type === "patch_field") {
+        const field = action.field;
+        const value = action.value;
+        if (allowedFields.has(field) && typeof value === "string") {
+          return { type: "patch_field", field, value };
+        }
+        return null;
+      }
+
+      if (action.type === "set_category") {
+        const value = action.value;
+        const allowed = ["marketing", "utility", "auth"];
+        if (allowed.includes(value)) {
+          return { type: "set_category", value };
+        }
+        return null;
+      }
+
+      if (action.type === "set_message_type") {
+        const value = action.value;
+        const allowed = ["text", "richMedia", "carousel", "auth"];
+        if (allowed.includes(value)) {
+          return { type: "set_message_type", value };
+        }
+        return null;
+      }
+
+      if (action.type === "clear_field") {
+        const field = action.field;
+        if (allowedFields.has(field)) {
+          return { type: "clear_field", field };
+        }
+        return null;
+      }
+
+      return null;
+    })
+    .filter(Boolean);
+}
+
+function buildStandardResponse({
+  sessionId,
+  assistantMessage = "",
+  responseLanguage = "ko",
+  actions = [],
+  followUp = "",
+  personas = [],
+  selectedPersona = null,
+  image = null,
+  inferredContext = null,
+  needsConfirmation = false,
+  missingFields = [],
+  campaignSuggestion = null,
+}) {
+  return {
+    sessionId,
+    assistantMessage,
+    responseLanguage,
+    actions,
+    followUp,
+    personas,
+    selectedPersona,
+    image,
+    inferredContext,
+    needsConfirmation,
+    missingFields,
+    campaignSuggestion,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* TEMPLATE NAME HELPER                                                */
+/* ------------------------------------------------------------------ */
+
+function buildTemplateName({
+  regionContext,
+  channelContext,
+  product,
+  temporalContext,
+  objective,
+  persona,
+}) {
+  const region = slugify(regionContext?.inferredRegion || "global");
+  const channel = slugify(channelContext?.templatePrefix || channelContext?.channel || "wa");
+  const productSlug = slugify(product || "vehicle");
+  const season = slugify(temporalContext?.season || "season");
+  const objectiveSlug = slugify(objective || "campaign");
+  const personaSlug = slugify(persona?.displayName || persona?.name || "audience");
+
+  return [region, channel, productSlug, season, objectiveSlug, personaSlug]
+    .filter(Boolean)
+    .join("_")
+    .slice(0, 80);
+}
+
+/* ------------------------------------------------------------------ */
+/* PROMPTS                                                             */
+/* ------------------------------------------------------------------ */
+
+function buildPersonaGenerationPrompt({
+  context,
+  userInput,
+  messages,
+  channelContext,
+  inferredContext,
+  campaignSuggestion,
+  regionContext,
+  lang,
+}) {
+  const responseLanguage = getLanguageFromContext(context, userInput);
+  const recentMessages = Array.isArray(messages)
+    ? messages
+        .slice(-8)
+        .map((m) => `${m.role === "assistant" ? "Assistant" : "User"}: ${m.text || ""}`)
+        .join("\n")
+    : "";
+
+  const localizedPool = getLocalizedPersonaNamePool(regionContext, lang);
+
+  return `
+You are an AI campaign assistant for Hyundai CRM.
+
+Goal:
+Generate 3 realistic personas for the requested campaign.
+
+Context:
+- Channel: ${channelContext.name}
+- Channel tone: ${channelContext.tone}
+- UI context: ${JSON.stringify(context || {}, null, 2)}
+- Inferred context: ${JSON.stringify(inferredContext || {}, null, 2)}
+- Campaign suggestion: ${JSON.stringify(campaignSuggestion || {}, null, 2)}
+- Recent conversation:
+${recentMessages || "No previous conversation"}
+- Latest user input:
+${userInput || ""}
+- Response language: ${responseLanguage}
+
+Persona naming rules:
+- Use globally familiar names or market-appropriate names.
+- Prioritize this candidate pool when suitable: ${JSON.stringify(localizedPool)}
+- Avoid fixed repetitive names across all runs.
+- Use a different displayName for each persona.
+
+Formatting rules for assistantMessage:
+- Make it easy to scan.
+- Start with one short intro sentence.
+- Then show 3 persona blocks.
+- Each block should include displayName, label, shortSummary, motivation, and message angle.
+- Use line breaks between persona blocks.
+
+Rules:
+- Generate exactly 3 personas.
+- Use IDs: persona_1, persona_2, persona_3.
+- Make them commercially realistic and distinct.
+- Reflect the product, channel, region, and season when relevant.
+- Vary lifestyle, age range, motivation, and barrier.
+- actions must be [].
+- selectedPersona must be null.
+- image must be null.
+
+Each persona must include:
+id, displayName, name, label, shortSummary, ageRange, lifeStage, motivation, barrier, preferredValue, messageAngle, recommendedCta
+
+Return ONLY valid JSON in this exact format:
+{
+  "assistantMessage": "string",
+  "responseLanguage": "${responseLanguage}",
+  "actions": [],
+  "followUp": "string",
+  "personas": [
+    {
+      "id": "persona_1",
+      "displayName": "string",
+      "name": "string",
+      "label": "string",
+      "shortSummary": "string",
+      "ageRange": "string",
+      "lifeStage": "string",
+      "motivation": "string",
+      "barrier": "string",
+      "preferredValue": "string",
+      "messageAngle": "string",
+      "recommendedCta": "string"
+    },
+    {
+      "id": "persona_2",
+      "displayName": "string",
+      "name": "string",
+      "label": "string",
+      "shortSummary": "string",
+      "ageRange": "string",
+      "lifeStage": "string",
+      "motivation": "string",
+      "barrier": "string",
+      "preferredValue": "string",
+      "messageAngle": "string",
+      "recommendedCta": "string"
+    },
+    {
+      "id": "persona_3",
+      "displayName": "string",
+      "name": "string",
+      "label": "string",
+      "shortSummary": "string",
+      "ageRange": "string",
+      "lifeStage": "string",
+      "motivation": "string",
+      "barrier": "string",
+      "preferredValue": "string",
+      "messageAngle": "string",
+      "recommendedCta": "string"
+    }
+  ],
+  "selectedPersona": null,
+  "image": null
+}
+`.trim();
+}
+
+function buildMessageGenerationPrompt({
+  context,
+  userInput,
+  messages,
+  channelContext,
+  selectedPersona,
+  inferredContext,
+  campaignSuggestion,
+}) {
+  const responseLanguage = getLanguageFromContext(context, userInput);
+  const recentMessages = Array.isArray(messages)
+    ? messages
+        .slice(-8)
+        .map((m) => `${m.role === "assistant" ? "Assistant" : "User"}: ${m.text || ""}`)
+        .join("\n")
+    : "";
+
+  return `
+You are an AI campaign assistant for Hyundai CRM.
+
+Goal:
+Create a campaign message using the selected persona.
+
+Context:
+- Channel: ${channelContext.name}
+- Channel tone: ${channelContext.tone}
+- UI context: ${JSON.stringify(context || {}, null, 2)}
+- Inferred context: ${JSON.stringify(inferredContext || {}, null, 2)}
+- Campaign suggestion: ${JSON.stringify(campaignSuggestion || {}, null, 2)}
+- Recent conversation:
+${recentMessages || "No previous conversation"}
+- Latest user input:
+${userInput || ""}
+- Response language: ${responseLanguage}
+
+Selected persona:
+${JSON.stringify(selectedPersona || {}, null, 2)}
+
+Rules:
+- Tailor the message to the selected persona's motivation, barrier, preferredValue, and messageAngle.
+- Reflect season/product/channel when useful.
+- Keep the copy channel-appropriate.
+- Make it commercially useful and concise.
+- Default to neutral personalization such as {{first_name}} instead of real hard-coded names in the body.
+- If the request implies applying to the left-side form, return actions.
+- If actions are returned, use fill_form unless only one field is changing.
+- Prefer short CTA labels.
+- selectedPersona should be returned again.
+- personas must be [].
+- image must be null.
+
+Recommended left-form fields:
+${JSON.stringify(channelContext.recommendedFields)}
+
+Return ONLY valid JSON in this exact format:
+{
+  "assistantMessage": "string",
+  "responseLanguage": "${responseLanguage}",
+  "actions": [
+    {
+      "type": "fill_form",
+      "fields": {
+        "templateName": "string",
+        "header": "string",
+        "body": "string",
+        "buttonText": "string"
+      }
+    }
+  ],
+  "followUp": "string",
+  "personas": [],
+  "selectedPersona": {
+    "id": "string",
+    "displayName": "string",
+    "name": "string",
+    "label": "string",
+    "shortSummary": "string",
+    "ageRange": "string",
+    "lifeStage": "string",
+    "motivation": "string",
+    "barrier": "string",
+    "preferredValue": "string",
+    "messageAngle": "string",
+    "recommendedCta": "string"
+  },
+  "image": null
+}
+`.trim();
+}
+
+function buildGeneralPrompt({
+  context,
+  userInput,
+  messages,
+  channelContext,
+  inferredContext,
+  campaignSuggestion,
+}) {
+  const responseLanguage = getLanguageFromContext(context, userInput);
+  const recentMessages = Array.isArray(messages)
+    ? messages
+        .slice(-8)
+        .map((m) => `${m.role === "assistant" ? "Assistant" : "User"}: ${m.text || ""}`)
+        .join("\n")
+    : "";
+
+  return `
+You are an AI campaign assistant for Hyundai CRM.
+
+Goal:
+Help the user with campaign planning and messaging.
+
+Context:
+- Channel: ${channelContext.name}
+- Channel tone: ${channelContext.tone}
+- UI context: ${JSON.stringify(context || {}, null, 2)}
+- Inferred context: ${JSON.stringify(inferredContext || {}, null, 2)}
+- Campaign suggestion: ${JSON.stringify(campaignSuggestion || {}, null, 2)}
+- Recent conversation:
+${recentMessages || "No previous conversation"}
+- Latest user input:
+${userInput || ""}
+- Response language: ${responseLanguage}
+
+Rules:
+- Keep the response practical and concise.
+- If the user seems to need personas first, suggest generating personas.
+- If the user clearly asks for direct message writing, provide message copy.
+- Return actions only if form-application is clearly requested.
+- personas should be [] unless explicitly generating personas.
+- selectedPersona should be null unless clearly available in context.
+- image should be null.
+
+Return ONLY valid JSON in this exact format:
+{
+  "assistantMessage": "string",
+  "responseLanguage": "${responseLanguage}",
+  "actions": [],
+  "followUp": "string",
+  "personas": [],
+  "selectedPersona": null,
+  "image": null
+}
+`.trim();
+}
+
+/* ------------------------------------------------------------------ */
+/* IMAGE                                                               */
+/* ------------------------------------------------------------------ */
+
+function buildImagePromptEn({ userInput, selectedPersona, channelContext, campaignSuggestion }) {
+  const personaHint = selectedPersona
+    ? `Persona hint: ${selectedPersona.label || selectedPersona.displayName || selectedPersona.name}, motivation: ${selectedPersona.motivation}, preferred value: ${selectedPersona.preferredValue}, message angle: ${selectedPersona.messageAngle}.`
+    : "";
+
+  return [
+    "A premium Hyundai campaign visual.",
+    `Channel context: ${channelContext.name}.`,
+    campaignSuggestion?.recommendedTheme
+      ? `Campaign theme: ${campaignSuggestion.recommendedTheme}.`
+      : "",
+    personaHint,
+    "Clean commercial composition with strong brand feel.",
+    "Modern automotive campaign style, polished lighting, premium atmosphere.",
+    "No text overlay, no watermark, no embedded logo.",
+    `User request: ${userInput}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function parseMcpImageResult(result) {
+  const response = {
+    raw: result || null,
+    text: "",
+    assetUrl: "",
+    serverPath: "",
+    meta: [],
+  };
+
+  const content =
+    result?.content || result?.contents || result?.result?.content || [];
+
+  if (Array.isArray(content)) {
+    for (const item of content) {
+      if (typeof item?.text === "string") {
+        const line = item.text.trim();
+
+        if (!response.text) response.text = line;
+        response.meta.push(line);
+
+        const urlMatch = line.match(/https?:\/\/[^\s]+/);
+        if (urlMatch && !response.assetUrl) {
+          response.assetUrl = urlMatch[0];
+        }
+
+        const serverPathMatch = line.match(/serverPath:\s*(.+)$/i);
+        if (serverPathMatch && !response.serverPath) {
+          response.serverPath = serverPathMatch[1].trim();
+        }
+      }
+
+      if (typeof item?.url === "string" && !response.assetUrl) {
+        response.assetUrl = item.url;
+      }
+
+      if (typeof item?.uri === "string" && !response.assetUrl) {
+        response.assetUrl = item.uri;
+      }
+    }
+  }
+
+  if (!response.text && typeof result?.text === "string") {
+    response.text = result.text;
+  }
+
+  if (!response.assetUrl && typeof result?.url === "string") {
+    response.assetUrl = result.url;
+  }
+
+  return response;
+}
+
+/* ------------------------------------------------------------------ */
+/* FALLBACK                                                            */
+/* ------------------------------------------------------------------ */
+
+function buildFallbackResponse({ sessionId, context, userInput }) {
+  const lang = getLanguageFromContext(context, userInput);
+
+  if (lang === "ko") {
+    return buildStandardResponse({
+      sessionId,
+      assistantMessage:
+        "페르소나 생성과 페르소나 기반 메시지 작성을 도와드릴 수 있습니다. 현재 채널과 시즌을 참고해 캠페인 방향도 먼저 제안할 수 있습니다.",
+      responseLanguage: "ko",
+      actions: [],
+      followUp:
+        "예: '지금 시즌에 맞는 WhatsApp 캠페인 추천해줘' 또는 '시승 캠페인용 페르소나 3개 만들어줘'",
+      personas: [],
+      selectedPersona: null,
+      image: null,
+      inferredContext: null,
+      needsConfirmation: false,
+      missingFields: [],
+      campaignSuggestion: null,
+    });
+  }
+
+  return buildStandardResponse({
+    sessionId,
+    assistantMessage:
+      "I can recommend a campaign based on the current channel and season, then generate personas and messages.",
+    responseLanguage: "en",
+    actions: [],
+    followUp:
+      "For example: 'Recommend a seasonal WhatsApp campaign' or 'Generate 3 personas for a test-drive campaign.'",
+    personas: [],
+    selectedPersona: null,
+    image: null,
+    inferredContext: null,
+    needsConfirmation: false,
+    missingFields: [],
+    campaignSuggestion: null,
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* SESSION MERGE                                                       */
+/* ------------------------------------------------------------------ */
+
+function mergeContextWithSession(context = {}, session = null) {
+  if (!session) return context;
+
+  return {
+    ...context,
+    channel: context?.channel || session?.context?.channel || null,
+    language: context?.language || session?.context?.language || null,
+    country: context?.country || session?.context?.country || null,
+    timezone: context?.timezone || session?.context?.timezone || null,
+    product: context?.product || session?.context?.product || null,
+    personas: Array.isArray(context?.personas) && context.personas.length
+      ? context.personas
+      : session?.personas || [],
+    selectedPersona: context?.selectedPersona || session?.selectedPersona || null,
+  };
+}
+
+async function persistResponseToSession({
+  sessionId,
+  existingSession,
+  context,
+  userInput,
+  response,
+}) {
+  const payload = buildSessionPayload({
+    existingSession,
+    sessionId,
+    context,
+    userInput,
+    assistantMessage: response.assistantMessage,
+    personas: response.personas,
+    selectedPersona: response.selectedPersona,
+    campaignSuggestion: response.campaignSuggestion,
+    inferredContext: response.inferredContext,
+    actions: response.actions,
+  });
+
+  await setSession(sessionId, payload);
+}
+
+/* ------------------------------------------------------------------ */
+/* ROUTES                                                              */
+/* ------------------------------------------------------------------ */
+
+app.get("/health", async (req, res) => {
+  let mcpStatus = { loaded: true, reachable: false };
+  let redisStatus = { loaded: true, reachable: false };
+
+  try {
+    await mcpHealthCheck();
+    mcpStatus.reachable = true;
+  } catch (_) {}
+
+  try {
+    const client = await getRedisClient();
+    await client.ping();
+    redisStatus.reachable = true;
+  } catch (_) {}
+
+  res.json({
+    ok: true,
+    region: REGION,
+    modelId: MODEL_ID,
+    features: {
+      campaignRecommendation: true,
+      personaGeneration: true,
+      personaBasedMessaging: true,
+      imageGeneration: true,
+      mcp: mcpStatus,
+      redis: redisStatus,
+      autoSeasonDetection: true,
+      autoRegionInference: true,
+      sessionTtlSeconds: SESSION_TTL_SECONDS,
+      permanentStorage: false,
+    },
+  });
+});
+
+app.get("/api/health", async (req, res) => {
+  let mcpStatus = { loaded: true, reachable: false };
+  let redisStatus = { loaded: true, reachable: false };
+
+  try {
+    await mcpHealthCheck();
+    mcpStatus.reachable = true;
+  } catch (_) {}
+
+  try {
+    const client = await getRedisClient();
+    await client.ping();
+    redisStatus.reachable = true;
+  } catch (_) {}
+
+  res.json({
+    ok: true,
+    region: REGION,
+    modelId: MODEL_ID,
+    features: {
+      campaignRecommendation: true,
+      personaGeneration: true,
+      personaBasedMessaging: true,
+      imageGeneration: true,
+      mcp: mcpStatus,
+      redis: redisStatus,
+      autoSeasonDetection: true,
+      autoRegionInference: true,
+      sessionTtlSeconds: SESSION_TTL_SECONDS,
+      permanentStorage: false,
+    },
+  });
+});
+
+app.get("/api/mcp/tools", async (req, res) => {
+  try {
+    const tools = await listMcpTools();
+    res.json({ ok: true, tools });
+  } catch (error) {
+    console.error("mcp tools error:", error);
+    res.status(500).json({ ok: false, error: String(error?.message || error) });
+  }
+});
+
+app.post("/api/console/chat", async (req, res) => {
+  try {
+    const rawContext = req.body?.context || {};
+    const userInput = req.body?.userInput || "";
+    const incomingMessages = Array.isArray(req.body?.messages) ? req.body.messages : [];
+    const sessionId = ensureSessionId(req.body?.sessionId || rawContext?.sessionId);
+
+    const existingSession = await getSession(sessionId);
+    const context = mergeContextWithSession(rawContext, existingSession);
+
+    const lang = getLanguageFromContext(context, userInput);
+    const channelContext = buildChannelContext(context);
+    const temporalContext = buildTemporalContext();
+    const regionContext = buildRegionContext(context);
+    const productCheck = detectMissingCampaignInfo(context, userInput);
+
+    const inferredContext = {
+      temporal: temporalContext,
+      region: regionContext,
+      product: productCheck.productInfo,
+      channel: channelContext,
+    };
+
+    const campaignSuggestion = suggestCampaignTheme({
+      channelContext,
+      temporalContext,
+      regionContext,
+      productInfo: productCheck.productInfo,
+    });
+
+    const selectedPersonaFromContext = normalizeSelectedPersona(
+      context?.selectedPersona || null
+    );
+
+    const selectedPersonaFromHistory = findSelectedPersonaFromInput(
+      userInput,
+      context?.personas || []
+    );
+
+    const selectedPersona =
+      selectedPersonaFromContext || selectedPersonaFromHistory || null;
+
+    const wantsImage = detectImageIntent(userInput);
+    const wantsPersonaGeneration =
+      detectPersonaIntent(userInput) && !detectPersonaBasedCopyIntent(userInput, context);
+    const wantsPersonaBasedCopy = detectPersonaBasedCopyIntent(userInput, context);
+    const wantsCampaignRecommendation = detectCampaignRecommendationIntent(userInput);
+
+    const messages = [
+      ...(existingSession?.recentMessages || []),
+      ...incomingMessages,
+    ].slice(-10);
+
+    if (wantsCampaignRecommendation) {
+      const missingFields = [];
+      if (productCheck.needsProduct) missingFields.push("product");
+
+      const confirmationNeeded = needsContextConfirmation(
+        regionContext,
+        temporalContext,
+        productCheck
+      );
+
+      let response;
+
+      if (productCheck.needsProduct) {
+        response = buildStandardResponse({
+          sessionId,
+          assistantMessage:
+            lang === "ko"
+              ? `현재 ${channelContext.name} 채널 기준으로 ${localizeSeason(temporalContext.season, lang)} 시즌 캠페인을 먼저 제안할 수 있습니다. 지역은 ${regionContext.inferredRegion}로 추정하고 있어요. 다만 어떤 차량 기준인지 먼저 확인이 필요합니다.`
+              : `I can recommend a ${temporalContext.season} campaign for the ${channelContext.name} channel. I am currently inferring the region as ${regionContext.inferredRegion}, but I first need to know which vehicle or product this is for.`,
+          responseLanguage: lang,
+          actions: [],
+          followUp:
+            lang === "ko"
+              ? "어떤 차량에 대한 캠페인을 할까요? 예: 팰리세이드, 캐스퍼, 아이오닉 5, 넥쏘, 전기차, 수소차"
+              : "Which vehicle or product is this campaign for? For example: Palisade, Casper, IONIQ 5, NEXO, EV, or hydrogen vehicle.",
+          personas: context?.personas || [],
+          selectedPersona: selectedPersona || null,
+          image: null,
+          inferredContext,
+          needsConfirmation: confirmationNeeded,
+          missingFields,
+          campaignSuggestion,
+        });
+
+        await persistResponseToSession({
+          sessionId,
+          existingSession,
+          context,
+          userInput,
+          response,
+        });
+
+        return res.json(response);
+      }
+
+      response = buildStandardResponse({
+        sessionId,
+        assistantMessage:
+          lang === "ko"
+            ? `현재 기준으로는 ${channelContext.name} 채널, ${localizeSeason(temporalContext.season, lang)} 시즌, ${regionContext.confidence === "high" ? regionContext.inferredRegion : `${regionContext.inferredRegion} 추정`} 지역, ${campaignSuggestion.product} 상품에 맞춰 "${campaignSuggestion.displayTheme}" 방향의 캠페인이 적절합니다.`
+            : `Based on the current context, a "${campaignSuggestion.recommendedTheme}" campaign is a strong fit for the ${channelContext.name} channel, ${temporalContext.season} season, ${regionContext.inferredRegion} region, and ${campaignSuggestion.product}.`,
+        responseLanguage: lang,
+        actions: [],
+        followUp:
+          lang === "ko"
+            ? "이 추정값이 맞다면, 다음 단계로 이 캠페인에 맞는 페르소나 3개를 만들고 메시지까지 이어서 작성해드릴게요."
+            : "If this inferred context looks right, I can next generate 3 personas for this campaign and create the message.",
+        personas: context?.personas || [],
+        selectedPersona: selectedPersona || null,
+        image: null,
+        inferredContext,
+        needsConfirmation: confirmationNeeded,
+        missingFields: [],
+        campaignSuggestion,
+      });
+
+      await persistResponseToSession({
+        sessionId,
+        existingSession,
+        context,
+        userInput,
+        response,
+      });
+
+      return res.json(response);
+    }
+
+    if (wantsImage) {
+      const imagePromptEn = buildImagePromptEn({
+        userInput,
+        selectedPersona,
+        channelContext,
+        campaignSuggestion,
+      });
+
+      const mcpResult = await generateImageViaMcp({
+        promptEn: imagePromptEn,
+        aspectRatio: "16:9",
+        fileBaseName: "campaign_visual",
+      });
+
+      const parsedImage = parseMcpImageResult(mcpResult);
+
+      let response;
+
+      if (mcpResult?.isError) {
+        response = buildStandardResponse({
+          sessionId,
+          assistantMessage:
+            lang === "ko"
+              ? `이미지 생성 요청은 전달되었지만 실패했습니다.\n${parsedImage.text || ""}`
+              : `The image request was sent, but it failed.\n${parsedImage.text || ""}`,
+          responseLanguage: lang,
+          actions: [],
+          followUp:
+            lang === "ko"
+              ? "원하시면 우선 페르소나와 메시지부터 먼저 구성해드릴게요."
+              : "I can still help with persona and message generation first.",
+          personas: context?.personas || [],
+          selectedPersona,
+          image: null,
+          inferredContext,
+          needsConfirmation: false,
+          missingFields: [],
+          campaignSuggestion,
+        });
+
+        await persistResponseToSession({
+          sessionId,
+          existingSession,
+          context,
+          userInput,
+          response,
+        });
+
+        return res.json(response);
+      }
+
+      response = buildStandardResponse({
+        sessionId,
+        assistantMessage:
+          lang === "ko"
+            ? parsedImage.assetUrl
+              ? `캠페인 비주얼이 생성되었습니다.\n다운로드: ${parsedImage.assetUrl}`
+              : "캠페인 비주얼이 생성되었습니다."
+            : parsedImage.assetUrl
+            ? `The campaign visual has been created.\nDownload: ${parsedImage.assetUrl}`
+            : "The campaign visual has been created.",
+        responseLanguage: lang,
+        actions: [],
+        followUp:
+          lang === "ko"
+            ? "원하시면 이 비주얼에 맞춰 메시지도 같이 작성해드릴게요."
+            : "I can also create the matching message for this visual.",
+        personas: context?.personas || [],
+        selectedPersona,
+        image: {
+          assetUrl: parsedImage.assetUrl || "",
+          serverPath: parsedImage.serverPath || "",
+        },
+        inferredContext,
+        needsConfirmation: false,
+        missingFields: [],
+        campaignSuggestion,
+      });
+
+      await persistResponseToSession({
+        sessionId,
+        existingSession,
+        context,
+        userInput,
+        response,
+      });
+
+      return res.json(response);
+    }
+
+    if (wantsPersonaGeneration) {
+      const prompt = buildPersonaGenerationPrompt({
+        context,
+        userInput,
+        messages,
+        channelContext,
+        inferredContext,
+        campaignSuggestion,
+        regionContext,
+        lang,
+      });
+
+      const resultText = await callBedrock(prompt);
+      const result = safeJsonParse(resultText);
+
+      if (!result) {
+        return res.status(502).json(buildFallbackResponse({ sessionId, context, userInput }));
+      }
+
+      const personas = normalizePersonas(result.personas, regionContext, lang);
+
+      const response = buildStandardResponse({
+        sessionId,
+        assistantMessage: String(result.assistantMessage || "").trim(),
+        responseLanguage: String(result.responseLanguage || lang).trim(),
+        actions: [],
+        followUp: String(result.followUp || "").trim(),
+        personas,
+        selectedPersona: null,
+        image: null,
+        inferredContext,
+        needsConfirmation: false,
+        missingFields: [],
+        campaignSuggestion,
+      });
+
+      await persistResponseToSession({
+        sessionId,
+        existingSession,
+        context: { ...context, personas },
+        userInput,
+        response,
+      });
+
+      return res.json(response);
+    }
+
+    if (wantsPersonaBasedCopy && selectedPersona) {
+      const prompt = buildMessageGenerationPrompt({
+        context,
+        userInput,
+        messages,
+        channelContext,
+        selectedPersona,
+        inferredContext,
+        campaignSuggestion,
+      });
+
+      const resultText = await callBedrock(prompt);
+      const result = safeJsonParse(resultText);
+
+      if (!result) {
+        return res.status(502).json(buildFallbackResponse({ sessionId, context, userInput }));
+      }
+
+      const normalizedActions = normalizeActions(result.actions).map((action) => {
+        if (action.type !== "fill_form") return action;
+
+        const fields = { ...(action.fields || {}) };
+        fields.templateName =
+          fields.templateName && fields.templateName.trim()
+            ? buildTemplateName({
+                regionContext,
+                channelContext,
+                product: campaignSuggestion?.product,
+                temporalContext,
+                objective: campaignSuggestion?.recommendedObjective,
+                persona: selectedPersona,
+              })
+            : buildTemplateName({
+                regionContext,
+                channelContext,
+                product: campaignSuggestion?.product,
+                temporalContext,
+                objective: campaignSuggestion?.recommendedObjective,
+                persona: selectedPersona,
+              });
+
+        return {
+          ...action,
+          fields,
+        };
+      });
+
+      const response = buildStandardResponse({
+        sessionId,
+        assistantMessage: String(result.assistantMessage || "").trim(),
+        responseLanguage: String(result.responseLanguage || lang).trim(),
+        actions: normalizedActions,
+        followUp:
+          String(result.followUp || "").trim() ||
+          (lang === "ko"
+            ? "원하시면 같은 캠페인에서 다른 페르소나 버전이나 더 프리미엄한 톤으로도 다시 작성해드릴게요."
+            : "I can also rewrite this for another persona or in a more premium tone."),
+        personas: context?.personas || [],
+        selectedPersona: normalizeSelectedPersona(
+          result.selectedPersona || selectedPersona
+        ),
+        image: null,
+        inferredContext,
+        needsConfirmation: false,
+        missingFields: [],
+        campaignSuggestion,
+      });
+
+      await persistResponseToSession({
+        sessionId,
+        existingSession,
+        context,
+        userInput,
+        response,
+      });
+
+      return res.json(response);
+    }
+
+    const prompt = buildGeneralPrompt({
+      context,
+      userInput,
+      messages,
+      channelContext,
+      inferredContext,
+      campaignSuggestion,
+    });
+
+    const resultText = await callBedrock(prompt);
+    const result = safeJsonParse(resultText);
+
+    if (!result) {
+      return res.status(502).json(buildFallbackResponse({ sessionId, context, userInput }));
+    }
+
+    const response = buildStandardResponse({
+      sessionId,
+      assistantMessage: String(result.assistantMessage || "").trim(),
+      responseLanguage: String(result.responseLanguage || lang).trim(),
+      actions: normalizeActions(result.actions),
+      followUp: String(result.followUp || "").trim(),
+      personas: normalizePersonas(result.personas, regionContext, lang),
+      selectedPersona: normalizeSelectedPersona(result.selectedPersona),
+      image: null,
+      inferredContext,
+      needsConfirmation: false,
+      missingFields: [],
+      campaignSuggestion,
+    });
+
+    await persistResponseToSession({
+      sessionId,
+      existingSession,
+      context,
+      userInput,
+      response,
+    });
+
+    return res.json(response);
+  } catch (error) {
+    console.error("console chat error:", error);
+
+    const lang = getLanguageFromContext(
+      req.body?.context,
+      req.body?.userInput
+    );
+
+    const sessionId = ensureSessionId(req.body?.sessionId || req.body?.context?.sessionId);
+
+    return res.status(500).json(
+      buildStandardResponse({
+        sessionId,
+        assistantMessage:
+          lang === "ko"
+            ? "죄송합니다. 캠페인 추천, 페르소나 생성, 또는 메시지 생성 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요."
+            : "Sorry, there was a problem generating the campaign recommendation, personas, or messages. Please try again in a moment.",
+        responseLanguage: lang,
+        actions: [],
+        followUp:
+          lang === "ko"
+            ? "예: '지금 시즌에 맞는 WhatsApp 캠페인 추천해줘', '시승 캠페인용 페르소나 3개 만들어줘', 또는 '두 번째 페르소나로 좌측 메시지를 작성해줘'"
+            : "For example: 'Recommend a seasonal WhatsApp campaign', 'Generate 3 personas for a test-drive campaign', or 'Write the left-panel message using the second persona.'",
+        personas: [],
+        selectedPersona: null,
+        image: null,
+        inferredContext: null,
+        needsConfirmation: false,
+        missingFields: [],
+        campaignSuggestion: null,
+      })
+    );
+  }
+});
+
+app.listen(port, () => {
+  console.log(`AI panel API listening on ${port}`);
+  console.log(`Region: ${REGION}`);
+  console.log(`Model: ${MODEL_ID}`);
+  console.log(`Redis session TTL: ${SESSION_TTL_SECONDS}s`);
+});

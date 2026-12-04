@@ -1,0 +1,241 @@
+{
+  "process_name": "Hyundai CRM Campaign Collaboration Process",
+
+  "actors": {
+    "marketing": "Local Marketing Team",
+    "crm": "CRM Team",
+    "hq": "HQ / Regional CRM",
+    "ops": "CRM Operations",
+    "analytics": "CRM Analytics",
+    "dealer": "Dealer / Sales"
+  },
+
+  "steps": [
+    {
+      "step_id": "campaign_planning",
+      "name": "Campaign Planning",
+      "owner": ["marketing"],
+
+      "description": "마케팅 팀에서 캠페인 기획 및 요청 생성",
+
+      "required_inputs": [
+        "campaign_objective",
+        "target_segment",
+        "channel",
+        "vehicle_of_interest",
+        "budget",
+        "timeline"
+      ],
+
+      "validation_rules": [
+        "campaign objective must align with GCP",
+        "target segment must exist in customer database",
+        "channel must be supported",
+        "consent availability must be checked"
+      ],
+
+      "outputs": [
+        "campaign_brief",
+        "target_definition"
+      ],
+
+      "next_step": "crm_review"
+    },
+
+    {
+      "step_id": "crm_review",
+      "name": "CRM Review",
+      "owner": ["crm"],
+
+      "description": "CRM팀에서 데이터/타겟/캠페인 구조 검토",
+
+      "required_checks": [
+        "GCP campaign mapping",
+        "segment validity",
+        "duplicate audience check",
+        "frequency cap validation",
+        "data availability"
+      ],
+
+      "validation_rules": [
+        "must match at least one GCP campaign",
+        "no duplicate targeting across active campaigns",
+        "customer consent must exist"
+      ],
+
+      "outputs": [
+        "review_feedback",
+        "approved_segment"
+      ],
+
+      "next_step": "hq_review"
+    },
+
+    {
+      "step_id": "hq_review",
+      "name": "HQ / Regional Approval",
+      "owner": ["hq"],
+
+      "description": "HQ 기준 정책 및 글로벌 표준 검토",
+
+      "approval_required": true,
+
+      "required_checks": [
+        "GCP alignment",
+        "journey naming convention",
+        "brand guideline compliance",
+        "channel policy compliance"
+      ],
+
+      "approval_conditions": [
+        "new campaign type",
+        "non-standard journey naming",
+        "new audience definition",
+        "non-approved messaging channel",
+        "high budget campaign"
+      ],
+
+      "rejection_conditions": [
+        "GCP misalignment",
+        "incorrect naming convention",
+        "brand guideline violation"
+      ],
+
+      "outputs": [
+        "approved_campaign",
+        "feedback"
+      ],
+
+      "next_step": "content_creation"
+    },
+
+    {
+      "step_id": "content_creation",
+      "name": "Content Creation",
+      "owner": ["marketing", "crm"],
+
+      "description": "메시지 및 콘텐츠 제작",
+
+      "required_inputs": [
+        "approved_campaign",
+        "target_segment",
+        "channel_spec"
+      ],
+
+      "validation_rules": [
+        "message must follow channel spec (Infobip)",
+        "copy must follow UI/brand guideline",
+        "CTA must be clear and measurable"
+      ],
+
+      "outputs": [
+        "message_template",
+        "campaign_assets"
+      ],
+
+      "next_step": "technical_validation"
+    },
+
+    {
+      "step_id": "technical_validation",
+      "name": "Technical Validation",
+      "owner": ["ops"],
+
+      "description": "채널 및 시스템 기술 검증",
+
+      "required_checks": [
+        "Infobip channel compatibility",
+        "template approval status",
+        "API / payload validation",
+        "message format validation"
+      ],
+
+      "validation_rules": [
+        "template must be approved (WhatsApp etc.)",
+        "message must meet channel constraints",
+        "fallback must exist if needed"
+      ],
+
+      "outputs": [
+        "validated_campaign"
+      ],
+
+      "next_step": "execution"
+    },
+
+    {
+      "step_id": "execution",
+      "name": "Campaign Execution",
+      "owner": ["ops"],
+
+      "description": "캠페인 실제 발송 및 운영",
+
+      "required_checks": [
+        "approved template",
+        "correct audience",
+        "channel readiness",
+        "schedule validation"
+      ],
+
+      "outputs": [
+        "campaign_live"
+      ],
+
+      "next_step": "monitoring"
+    },
+
+    {
+      "step_id": "monitoring",
+      "name": "Monitoring & Optimization",
+      "owner": ["analytics", "crm"],
+
+      "description": "성과 분석 및 최적화",
+
+      "kpis": [
+        "open_rate",
+        "click_rate",
+        "conversion_rate",
+        "unsubscribe_rate"
+      ],
+
+      "alerts": [
+        {
+          "condition": "low open rate",
+          "action": "review message copy"
+        },
+        {
+          "condition": "high unsubscribe",
+          "action": "check targeting and frequency"
+        }
+      ],
+
+      "outputs": [
+        "performance_report",
+        "optimization_plan"
+      ]
+    }
+  ],
+
+  "global_rules": {
+    "mandatory_checks": [
+      "GCP alignment",
+      "naming convention",
+      "customer consent",
+      "channel compliance",
+      "brand guideline"
+    ],
+
+    "approval_matrix": {
+      "GCP deviation": "HQ approval required",
+      "new segment": "CRM approval required",
+      "new channel": "Tech validation required",
+      "high budget": "Management approval required"
+    },
+
+    "blocking_rules": [
+      "no campaign without consent",
+      "no campaign without GCP alignment",
+      "no campaign with invalid naming"
+    ]
+  }
+}

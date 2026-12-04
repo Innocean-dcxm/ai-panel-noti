@@ -1,0 +1,56 @@
+{
+  "whatsapp": {
+    "type": "template-based",
+    "session_window_hours": 24,
+    "supported_message_types": ["text", "media", "interactive"],
+    "required": {
+      "template_approval": true,
+      "opt_in": true
+    },
+    "limits": {
+      "text_max_length": 4096,
+      "button_max": 3
+    },
+    "notes": [
+      "24시간 세션 내에서는 자유 메시지 가능",
+      "세션 외에는 template 필수",
+      "마케팅 메시지 빈도 제한 있음"
+    ]
+  },
+
+  "rcs": {
+    "type": "rich messaging",
+    "supported_message_types": ["text", "rich_card", "carousel"],
+    "required": {
+      "brand_registration": true
+    },
+    "limits": {
+      "carousel_max": 10
+    },
+    "notes": [
+      "통신사 및 단말 지원 필요",
+      "fallback SMS 고려 필요"
+    ]
+  },
+
+  "sms": {
+    "type": "basic messaging",
+    "supported_message_types": ["text"],
+    "limits": {
+      "text_max_length": 160
+    },
+    "notes": [
+      "단방향 또는 제한적 양방향",
+      "fallback 채널로 사용"
+    ]
+  },
+
+  "email": {
+    "type": "rich content",
+    "supported_message_types": ["html"],
+    "notes": [
+      "길이 제한 거의 없음",
+      "CTA 다양하게 구성 가능"
+    ]
+  }
+}

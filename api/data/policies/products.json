@@ -1,0 +1,349 @@
+{
+  "version": "1.1",
+  "updatedAt": "2026-12-04T07:08:46.236Z",
+  "description": "차종 카탈로그 - 마케터 CRUD 대상 (신차 출시 시 추가)",
+  "products": [
+    {
+      "id": "palisade",
+      "name": "Palisade",
+      "displayName": {
+        "ko": "팰리세이드",
+        "en": "Palisade",
+        "ja": "パリセード"
+      },
+      "aliases": [
+        "palisade",
+        "팰리세이드"
+      ],
+      "category": "SUV",
+      "powertrain": [
+        "gasoline",
+        "hybrid"
+      ],
+      "regions": [
+        "KR",
+        "US",
+        "EU"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "casper",
+      "name": "Casper",
+      "displayName": {
+        "ko": "캐스퍼",
+        "en": "Casper",
+        "ja": "キャスパー"
+      },
+      "aliases": [
+        "casper",
+        "캐스퍼"
+      ],
+      "category": "SUV",
+      "powertrain": [
+        "gasoline",
+        "electric"
+      ],
+      "regions": [
+        "KR"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ioniq5",
+      "name": "IONIQ 5",
+      "displayName": {
+        "ko": "아이오닉 5",
+        "en": "IONIQ 5",
+        "ja": "アイオニック5"
+      },
+      "aliases": [
+        "ioniq 5",
+        "ioniq5",
+        "아이오닉5",
+        "아이오닉 5"
+      ],
+      "category": "EV",
+      "powertrain": [
+        "electric"
+      ],
+      "regions": [
+        "KR",
+        "US",
+        "EU",
+        "JP"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ioniq6",
+      "name": "IONIQ 6",
+      "displayName": {
+        "ko": "아이오닉 6",
+        "en": "IONIQ 6",
+        "ja": "アイオニック6"
+      },
+      "aliases": [
+        "ioniq 6",
+        "ioniq6",
+        "아이오닉6",
+        "아이오닉 6"
+      ],
+      "category": "EV",
+      "powertrain": [
+        "electric"
+      ],
+      "regions": [
+        "KR",
+        "US",
+        "EU"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ioniq9",
+      "name": "IONIQ 9",
+      "displayName": {
+        "ko": "아이오닉 9",
+        "en": "IONIQ 9",
+        "ja": "アイオニック9"
+      },
+      "aliases": [
+        "ioniq 9",
+        "ioniq9",
+        "아이오닉9",
+        "아이오닉 9"
+      ],
+      "category": "EV",
+      "powertrain": [
+        "electric"
+      ],
+      "regions": [
+        "KR",
+        "US",
+        "EU"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "kona",
+      "name": "Kona",
+      "displayName": {
+        "ko": "코나",
+        "en": "Kona",
+        "ja": "コナ"
+      },
+      "aliases": [
+        "kona",
+        "코나"
+      ],
+      "category": "SUV",
+      "powertrain": [
+        "gasoline",
+        "hybrid",
+        "electric"
+      ],
+      "regions": [
+        "KR",
+        "US",
+        "EU"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "nexo",
+      "name": "NEXO",
+      "displayName": {
+        "ko": "넥쏘",
+        "en": "NEXO",
+        "ja": "ネッソ"
+      },
+      "aliases": [
+        "nexo",
+        "넥쏘"
+      ],
+      "category": "FCEV",
+      "powertrain": [
+        "hydrogen"
+      ],
+      "regions": [
+        "KR"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "santafe",
+      "name": "Santa Fe",
+      "displayName": {
+        "ko": "싼타페",
+        "en": "Santa Fe",
+        "ja": "サンタフェ"
+      },
+      "aliases": [
+        "santa fe",
+        "santafe",
+        "싼타페"
+      ],
+      "category": "SUV",
+      "powertrain": [
+        "gasoline",
+        "hybrid"
+      ],
+      "regions": [
+        "KR",
+        "US"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "tucson",
+      "name": "Tucson",
+      "displayName": {
+        "ko": "투싼",
+        "en": "Tucson",
+        "ja": "ツーソン"
+      },
+      "aliases": [
+        "tucson",
+        "투싼"
+      ],
+      "category": "SUV",
+      "powertrain": [
+        "gasoline",
+        "hybrid",
+        "phev"
+      ],
+      "regions": [
+        "KR",
+        "US",
+        "EU"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "avante",
+      "name": "Avante / Elantra",
+      "displayName": {
+        "ko": "아반떼",
+        "en": "Elantra",
+        "ja": "アバンテ"
+      },
+      "aliases": [
+        "avante",
+        "elantra",
+        "아반떼"
+      ],
+      "category": "Sedan",
+      "powertrain": [
+        "gasoline",
+        "hybrid"
+      ],
+      "regions": [
+        "KR",
+        "US"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "sonata",
+      "name": "Sonata",
+      "displayName": {
+        "ko": "쏘나타",
+        "en": "Sonata",
+        "ja": "ソナタ"
+      },
+      "aliases": [
+        "sonata",
+        "쏘나타"
+      ],
+      "category": "Sedan",
+      "powertrain": [
+        "gasoline",
+        "hybrid"
+      ],
+      "regions": [
+        "KR",
+        "US"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "grandeur",
+      "name": "Grandeur",
+      "displayName": {
+        "ko": "그랜저",
+        "en": "Grandeur",
+        "ja": "グランデール"
+      },
+      "aliases": [
+        "grandeur",
+        "그랜저",
+        "그렌저",
+        "그랜져"
+      ],
+      "category": "Sedan",
+      "powertrain": [
+        "gasoline",
+        "hybrid"
+      ],
+      "regions": [
+        "KR"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "new_vehicle",
+      "name": "New Vehicle",
+      "displayName": {
+        "ko": "새 차량",
+        "en": "New Vehicle",
+        "ja": "新車両"
+      },
+      "aliases": [
+        "new_vehicle",
+        "새 차량",
+        "새차량"
+      ],
+      "category": "",
+      "powertrain": [],
+      "regions": [],
+      "enabled": true
+    }
+  ],
+  "genericTerms": [
+    {
+      "id": "ev",
+      "aliases": [
+        "ev",
+        "electric vehicle",
+        "전기차"
+      ],
+      "category": "EV"
+    },
+    {
+      "id": "phev",
+      "aliases": [
+        "phev",
+        "plug-in hybrid"
+      ],
+      "category": "PHEV"
+    },
+    {
+      "id": "hybrid",
+      "aliases": [
+        "hybrid",
+        "하이브리드"
+      ],
+      "category": "Hybrid"
+    },
+    {
+      "id": "fcev",
+      "aliases": [
+        "fcev",
+        "수소차",
+        "수소전기차"
+      ],
+      "category": "FCEV"
+    }
+  ]
+}

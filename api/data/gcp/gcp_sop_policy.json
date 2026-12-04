@@ -1,0 +1,29 @@
+{
+  "document": "Global CRM Program SOP",
+  "version": "4.0",
+  "scope": [
+    "Applies to all NSCs implementing CRM programs for HMC products",
+    "Covers lead, opportunity, and owner lifecycle campaigns"
+  ],
+  "mandatory_rules": {
+    "objective_alignment": "Campaign objective must align with the official GCP guideline",
+    "naming_convention": "Journey naming must strictly follow GCP naming convention"
+  },
+  "optional_localization": {
+    "targeting": "Target extraction logic can be localized",
+    "content": "Key message and CTA can be localized",
+    "channel": "Channel mix can be customized",
+    "flow": "Journey flow can be adjusted"
+  },
+  "governance": {
+    "legal_compliance": "NSC is responsible for local legal compliance",
+    "deviation": "Deviations must be aligned with HQ through GCP meetings before execution"
+  },
+  "naming_convention": {
+    "format": "[CampaignCode]_GCP_[SequenceNumber]_[CustomerStatus]_[Description]",
+    "examples": [
+      "123456_GCP_1_LD_Welcome_Campaign",
+      "123457_GCP_2,3_LD_NurturingNewLeads"
+    ]
+  }
+}

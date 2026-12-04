@@ -1,0 +1,346 @@
+{
+  "GCP_1_LD": {
+    "name": "Welcome",
+    "objective": "Deliver a personalized welcome message to newly registered leads and initiate engagement.",
+    "target": [
+      "Newly registered lead or handraiser",
+      "Marketing consent = Y",
+      "Meet NSC exclusion conditions"
+    ],
+    "required_data": [
+      "lead_created_date",
+      "customer_name",
+      "email_address",
+      "marketing_consent"
+    ],
+    "timing": ["D+1"],
+    "channel": ["Email"],
+    "cta": ["Hyundai introduction page"]
+  },
+  "GCP_2_LD": {
+    "name": "Conversion Encouragement for New Leads with Model of Interest",
+    "objective": "Engage new leads with vehicle of interest and drive quotation, test drive, or consultation.",
+    "target": [
+      "New leads from past 3 days",
+      "Vehicle of interest is not null",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "lead_created_date",
+      "vehicle_of_interest",
+      "customer_name",
+      "email_address",
+      "marketing_consent"
+    ],
+    "timing": ["D+3", "D+10", "D+13"],
+    "channel": ["Email", "SMS"],
+    "cta": ["Vehicle information page", "Build & Price"]
+  },
+  "GCP_3_LD": {
+    "name": "Conversion Encouragement for New Leads without Model of Interest",
+    "objective": "Identify vehicle preference and nurture toward quotation, test drive, or consultation.",
+    "target": [
+      "New leads from past 3 days",
+      "Vehicle of interest is null",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "lead_created_date",
+      "customer_name",
+      "email_address",
+      "marketing_consent"
+    ],
+    "timing": ["D+3", "D+10", "D+17", "D+20"],
+    "channel": ["Email", "SMS"],
+    "cta": ["Preference Page", "Vehicle information page", "Build & Price"]
+  },
+  "GCP_4_LD": {
+    "name": "Conversion Encouragement for Hot Leads with Model of Interest",
+    "objective": "Nurture hot leads with vehicle of interest and drive quotation, test drive, or consultation.",
+    "target": [
+      "Hot lead from past 3 days",
+      "Vehicle of interest is not null",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "hot_lead_created_date",
+      "vehicle_of_interest",
+      "customer_name",
+      "email_address",
+      "marketing_consent"
+    ],
+    "timing": ["D+3", "D+10", "D+13"],
+    "channel": ["Email", "SMS"],
+    "cta": ["Vehicle information page", "Build & Price"]
+  },
+  "GCP_5_LD": {
+    "name": "Conversion Encouragement for Hot Leads without Model of Interest",
+    "objective": "Identify preferences of hot leads without vehicle of interest and guide them toward high-value action.",
+    "target": [
+      "Hot lead from past 3 days",
+      "Vehicle of interest is null",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "lead_created_date",
+      "customer_name",
+      "email_address",
+      "marketing_consent"
+    ],
+    "timing": ["D+3", "D+10", "D+17", "D+20"],
+    "channel": ["Email", "SMS"],
+    "cta": ["Preference Page", "Vehicle information page", "Build & Price"]
+  },
+  "GCP_1_OPT": {
+    "name": "Confirmation of Consultation Request",
+    "objective": "Confirm consultation request and improve show-up rate with local dealer details.",
+    "target": [
+      "Customer who just requested consultation",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "consultation_request_date",
+      "customer_name",
+      "email_address",
+      "marketing_consent",
+      "dealer_information"
+    ],
+    "timing": ["Immediately", "D+3"],
+    "channel": ["Email", "SMS"],
+    "cta": ["Local dealer website"]
+  },
+  "GCP_2_OPT": {
+    "name": "Retargeting for Unfinished Consultation",
+    "objective": "Encourage customers with unfinished consultation to reschedule or continue the process.",
+    "target": [
+      "Consultation requested 14 days ago",
+      "Consultation not completed or completion data unavailable",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "consultation_requested_date",
+      "consultation_completed_date",
+      "customer_name",
+      "email_address",
+      "marketing_consent",
+      "dealer_information"
+    ],
+    "timing": ["D+14", "D+21"],
+    "channel": ["Email", "SMS"],
+    "cta": ["Local dealer website", "Test drive registration"]
+  },
+  "GCP_3_OPT": {
+    "name": "Encouragement for Test Drive after Quotation/Consultation",
+    "objective": "Invite customers who completed quotation or consultation to book a test drive.",
+    "target": [
+      "Completed quotation or consultation",
+      "No test drive requested yet",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "quotation_completed_date",
+      "consultation_completed_date",
+      "test_drive_status",
+      "customer_name",
+      "email_address",
+      "marketing_consent"
+    ],
+    "timing": ["D+1", "D+8"],
+    "channel": ["Email", "SMS"],
+    "cta": ["Test drive registration"]
+  },
+  "GCP_4_OPT": {
+    "name": "Reminder of Test Drive Reservation",
+    "objective": "Confirm and remind scheduled test drive details to increase attendance.",
+    "target": [
+      "Customer who requested a test drive",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "test_drive_requested_date",
+      "test_drive_scheduled_date",
+      "dealer_information",
+      "customer_name",
+      "email_address",
+      "marketing_consent"
+    ],
+    "timing": ["Immediately", "D-3", "D-1"],
+    "channel": ["Email"],
+    "cta": ["Test drive request confirmation page"]
+  },
+  "GCP_5_OPT": {
+    "name": "Retargeting for Unfinished Test Drive Reservation",
+    "objective": "Prompt customers who missed or cancelled test drive to reschedule.",
+    "target": [
+      "Scheduled or cancelled test drive not completed",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "test_drive_cancelled_date",
+      "test_drive_scheduled_date",
+      "test_drive_completed_date",
+      "dealer_information",
+      "customer_name",
+      "email_address",
+      "marketing_consent"
+    ],
+    "timing": ["D+1", "D+8"],
+    "channel": ["Email", "SMS"],
+    "cta": ["Test drive request page"]
+  },
+  "GCP_6_OPT": {
+    "name": "Retargeting for No Test Drive 2W After Quotation/Consultation",
+    "objective": "Remind customers 2 weeks after quotation/consultation to book a test drive.",
+    "target": [
+      "Quotation or consultation completed 14 days ago",
+      "No test drive requested or completed",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "consultation_completed_date",
+      "quotation_completed_date",
+      "test_drive_status",
+      "customer_name",
+      "email_address",
+      "marketing_consent"
+    ],
+    "timing": ["D+14", "D+21"],
+    "channel": ["Email", "SMS"],
+    "cta": ["Test drive request page"]
+  },
+  "GCP_7_OPT": {
+    "name": "Encouragement for Contract After Test Drive",
+    "objective": "Thank customer after test drive and encourage contract with offers or model USP.",
+    "target": [
+      "Test drive completed 1 day ago",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "test_drive_completed_date",
+      "customer_name",
+      "email_address",
+      "marketing_consent"
+    ],
+    "timing": ["D+1", "D+8"],
+    "channel": ["Email"],
+    "cta": ["Special offer page", "PIP page"]
+  },
+  "GCP_8_OPT": {
+    "name": "Retargeting for No Contract 2W After Test Drive",
+    "objective": "Re-engage customers 2 weeks after test drive with latest offers to encourage purchase.",
+    "target": [
+      "Test drive completed 14 days ago",
+      "No contract yet",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "test_drive_completed_date",
+      "customer_name",
+      "email_address",
+      "marketing_consent"
+    ],
+    "timing": ["D+14", "D+21"],
+    "channel": ["Email", "SMS"],
+    "cta": ["Current offer page"]
+  },
+  "GCP_9_OPT": {
+    "name": "Pre-delivery Customer Care",
+    "objective": "Support customers awaiting delivery with key delivery and ownership benefit information.",
+    "target": [
+      "Contract completed and waiting for delivery",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "contract_completed_date",
+      "contract_date",
+      "vehicle_delivery_date",
+      "contract_model",
+      "customer_name",
+      "email_address",
+      "marketing_consent"
+    ],
+    "timing": ["D+1", "D-7", "D-3"],
+    "channel": ["Email"],
+    "cta": ["Owner vehicle information page", "Owner benefit guide"]
+  },
+  "GCP_1_OWN": {
+    "name": "Repurchase Encouragement for Warranty Expiry",
+    "objective": "Encourage repurchase as owners approach warranty expiration with upgrade and trade-in benefits.",
+    "target": [
+      "Owners 6 months before warranty expiration",
+      "Owners approaching warranty mileage limit",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "warranty_expiration_date",
+      "vehicle_model",
+      "customer_name",
+      "email_address",
+      "marketing_consent"
+    ],
+    "timing": ["-6 months", "-3 months", "-1 month", "-3 weeks"],
+    "channel": ["Email", "SMS"],
+    "cta": ["Trade-In Program", "PIP page"]
+  },
+  "GCP_2_OWN": {
+    "name": "Repurchase Encouragement for 3+ Years Owner",
+    "objective": "Encourage repurchase among owners 3 to 7 years after purchase.",
+    "target": [
+      "Owners 3/4/5/6/7 years after purchase",
+      "Exclude other owner campaigns",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "last_purchased_date",
+      "vehicle_model",
+      "customer_name",
+      "email_address",
+      "marketing_consent"
+    ],
+    "timing": ["+3 years", "D+7", "D+14", "D+21"],
+    "channel": ["Email"],
+    "cta": ["Trade-In Program", "Build & Price", "Test drive registration"]
+  },
+  "GCP_3_OWN": {
+    "name": "Repurchase Encouragement for Financing Plan Expiry",
+    "objective": "Encourage repurchase as financing plan nears expiration with trade-in and upgrade offers.",
+    "target": [
+      "Owners 6 months before financing plan expiration",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "financing_plan_expiration_date",
+      "vehicle_model",
+      "customer_name",
+      "email_address",
+      "marketing_consent"
+    ],
+    "timing": ["-6 months", "-3 months", "-1 month", "-3 weeks"],
+    "channel": ["Email", "SMS"],
+    "cta": ["Trade-In Program", "PIP page"]
+  },
+  "GCP_4_OWN": {
+    "name": "Repurchase Encouragement for High Repair Order",
+    "objective": "Use repair history and satisfaction data to identify repurchase potential and drive upgrade action.",
+    "target": [
+      "2+ repair visits in past 12-18 months",
+      "RO spend within normal range",
+      "Owner duration aligned with market repurchase behavior",
+      "CSAT > 8",
+      "Marketing consent = Y"
+    ],
+    "required_data": [
+      "last_purchased_date",
+      "repair_visit_count",
+      "repair_order_amount",
+      "csat_score",
+      "vehicle_model",
+      "customer_name",
+      "email_address",
+      "marketing_consent"
+    ],
+    "timing": ["+3 years", "D+7", "D+14", "D+21"],
+    "channel": ["Email"],
+    "cta": ["Trade-In Program", "Build & Price", "Test drive registration"]
+  }
+}

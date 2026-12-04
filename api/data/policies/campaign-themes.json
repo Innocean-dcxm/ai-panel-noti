@@ -1,0 +1,73 @@
+{
+  "version": "1.1",
+  "updatedAt": "2026-08-25T09:32:00+09:00",
+  "description": "채널×시즌 조합 캠페인 테마 - 마케터가 시즌 프로모션에 맞춰 커스텀",
+  "themes": [
+    {
+      "id": "wa_spring",
+      "channel": "whatsapp",
+      "season": "spring",
+      "objective": "test_drive",
+      "themeEn": "{product} spring outing / family drive campaign",
+      "themeKo": "{product} 봄 가족 드라이브 캠페인",
+      "personaHint": "weekend lifestyle / family mobility persona",
+      "enabled": true
+    },
+    {
+      "id": "wa_summer",
+      "channel": "whatsapp",
+      "season": "summer",
+      "objective": "test_drive",
+      "themeEn": "{product} summer trip / cooling comfort campaign",
+      "themeKo": "{product} 여름 여행 / 쾌적 주행 캠페인",
+      "personaHint": "vacation / comfort-seeking persona",
+      "enabled": true
+    },
+    {
+      "id": "wa_autumn",
+      "channel": "whatsapp",
+      "season": "autumn",
+      "objective": "test_drive",
+      "themeEn": "{product} holiday / long-drive campaign",
+      "themeKo": "{product} 가을 장거리 드라이브 캠페인",
+      "personaHint": "premium leisure / road-trip persona",
+      "enabled": true
+    },
+    {
+      "id": "wa_winter",
+      "channel": "whatsapp",
+      "season": "winter",
+      "objective": "test_drive",
+      "themeEn": "{product} winter safety / warm comfort campaign",
+      "themeKo": "{product} 겨울 안전 / 따뜻한 이동 캠페인",
+      "personaHint": "safety-first / seasonal confidence persona",
+      "enabled": true
+    },
+    {
+      "id": "hu_all",
+      "channel": "headunit",
+      "season": "*",
+      "objective": "owner_engagement",
+      "themeEn": "{product} seasonal safety, maintenance, and driving tips",
+      "themeKo": "{product} 시즌별 안전 / 관리 정보 캠페인",
+      "personaHint": "existing owner / utility-focused persona",
+      "enabled": true
+    },
+    {
+      "id": "rcs_all",
+      "channel": "rcs",
+      "season": "*",
+      "objective": "rich_promotion",
+      "themeEn": "{product} rich visual promotion campaign",
+      "themeKo": "{product} 리치 비주얼 프로모션 캠페인",
+      "personaHint": "feature-discovery / design-oriented persona",
+      "enabled": true
+    }
+  ],
+  "objectives": [
+    { "id": "test_drive", "displayName": { "ko": "시승 유도", "en": "Test Drive" } },
+    { "id": "owner_engagement", "displayName": { "ko": "차주 관여", "en": "Owner Engagement" } },
+    { "id": "rich_promotion", "displayName": { "ko": "리치 프로모션", "en": "Rich Promotion" } },
+    { "id": "awareness", "displayName": { "ko": "인지도", "en": "Awareness" } }
+  ]
+}

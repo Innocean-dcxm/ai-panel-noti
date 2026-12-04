@@ -1,0 +1,59 @@
+{
+  "version": "1.1",
+  "updatedAt": "2026-08-25T09:32:00+09:00",
+  "description": "지역/국가 매핑 정책 - 신규 법인 진출 시 추가",
+  "regions": [
+    {
+      "id": "KR",
+      "displayName": { "ko": "한국", "en": "Korea", "ja": "韓国" },
+      "countries": ["KR"],
+      "timezones": ["asia/seoul"],
+      "languages": ["ko"],
+      "defaultLanguage": "ko",
+      "enabled": true
+    },
+    {
+      "id": "JP",
+      "displayName": { "ko": "일본", "en": "Japan", "ja": "日本" },
+      "countries": ["JP"],
+      "timezones": ["asia/tokyo"],
+      "languages": ["ja"],
+      "defaultLanguage": "ja",
+      "enabled": true
+    },
+    {
+      "id": "US",
+      "displayName": { "ko": "미국", "en": "United States", "ja": "アメリカ" },
+      "countries": ["US"],
+      "timezones": ["america/los_angeles", "america/new_york", "america/chicago", "america/denver"],
+      "languages": ["en"],
+      "defaultLanguage": "en",
+      "enabled": true
+    },
+    {
+      "id": "EU",
+      "displayName": { "ko": "유럽", "en": "Europe", "ja": "ヨーロッパ" },
+      "countries": ["DE", "FR", "IT", "ES", "UK", "NL", "BE", "AT"],
+      "timezones": ["europe/berlin", "europe/paris", "europe/rome", "europe/madrid", "europe/london"],
+      "languages": ["en", "de", "fr", "it", "es"],
+      "defaultLanguage": "en",
+      "enabled": true
+    },
+    {
+      "id": "global",
+      "displayName": { "ko": "글로벌", "en": "Global", "ja": "グローバル" },
+      "countries": [],
+      "timezones": [],
+      "languages": ["en"],
+      "defaultLanguage": "en",
+      "isFallback": true,
+      "enabled": true
+    }
+  ],
+  "confidenceRules": {
+    "country": "high",
+    "timezone": "medium",
+    "language": "medium",
+    "none": "low"
+  }
+}

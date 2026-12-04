@@ -1,0 +1,63 @@
+{
+  "version": "1.1",
+  "updatedAt": "2026-08-25T09:32:00+09:00",
+  "description": "사용자 자연어 인텐트 감지 키워드 - 다국어 확장 시 추가",
+  "intents": {
+    "brand_search": {
+      "displayName": { "ko": "브랜드홈 검색", "en": "Brand Home Search" },
+      "keywords": [
+        "브랜드홈", "브랜드 검색", "brand home", "brand search",
+        "이미지", "배너", "비주얼", "visual", "hero image", "kv",
+        "creative", "크리에이티브", "image",
+        "이미지 찾아", "이미지 검색", "브랜드 이미지",
+        "슬로건", "slogan", "소재", "에셋", "asset"
+      ],
+      "enabled": true
+    },
+    "persona_generation": {
+      "displayName": { "ko": "페르소나 생성", "en": "Persona Generation" },
+      "keywords": [
+        "persona", "personas", "페르소나",
+        "타겟 페르소나", "캠페인 페르소나", "고객 페르소나",
+        "audience persona", "customer persona", "segment persona"
+      ],
+      "enabled": true
+    },
+    "persona_based_copy": {
+      "displayName": { "ko": "페르소나 기반 문구", "en": "Persona-based Copy" },
+      "keywords": [
+        "이 페르소나로", "선택한 페르소나", "selected persona",
+        "use this persona", "use persona", "with this persona", "using persona",
+        "이 타겟으로", "이 고객상으로",
+        "메시지 작성", "문구 작성", "좌측에 반영",
+        "apply to left panel", "write message", "create message", "generate message",
+        "카피 작성", "copy 써줘", "copy 작성", "메시지 만들어줘"
+      ],
+      "enabled": true
+    },
+    "campaign_recommendation": {
+      "displayName": { "ko": "캠페인 추천", "en": "Campaign Recommendation" },
+      "keywords": [
+        "추천", "제안", "어떤 캠페인", "무슨 캠페인",
+        "캠페인 추천", "시즌에 맞는", "좋은 캠페인",
+        "recommend", "suggest", "campaign idea", "campaign recommendation",
+        "what campaign", "seasonal campaign"
+      ],
+      "enabled": true
+    }
+  },
+  "ordinalPatterns": [
+    { "index": 0, "patterns": ["1번", "첫 번째", "첫째", "one", "first", "1st"] },
+    { "index": 1, "patterns": ["2번", "두 번째", "둘째", "two", "second", "2nd"] },
+    { "index": 2, "patterns": ["3번", "세 번째", "셋째", "three", "third", "3rd"] }
+  ],
+  "personaHeuristics": [
+    { "id": "family", "terms": ["가족", "패밀리", "family", "아빠", "엄마", "부모"] },
+    { "id": "working_mom", "terms": ["워킹맘", "working mom", "직장맘"] },
+    { "id": "outdoor", "terms": ["아웃도어", "outdoor", "캠핑", "등산", "골프"] },
+    { "id": "premium", "terms": ["프리미엄", "premium", "고급감", "임원"] },
+    { "id": "practical", "terms": ["실용", "practical", "효율", "다재다능"] },
+    { "id": "safety", "terms": ["안전", "safety"] },
+    { "id": "urban", "terms": ["도심", "urban", "출퇴근"] }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "version": "1.1",
+  "updatedAt": "2026-08-25T09:32:00+09:00",
+  "description": "채널별 톤/필드/템플릿 접두어 정책 - 마케터 CRUD 대상",
+  "channels": [
+    {
+      "id": "whatsapp",
+      "name": "WhatsApp",
+      "displayName": { "ko": "왓츠앱", "en": "WhatsApp", "ja": "WhatsApp" },
+      "enabled": true,
+      "tone": "mobile-first, short, readable, CTA-driven",
+      "toneKo": "모바일 친화, 짧고 명확, CTA 중심",
+      "recommendedFields": ["templateName", "header", "body", "buttonText"],
+      "templatePrefix": "wa",
+      "defaultObjective": "test_drive",
+      "maxBodyLength": 1024,
+      "maxButtonLength": 25,
+      "editable": true,
+      "createdAt": "2026-04-03T00:00:00+09:00",
+      "updatedAt": "2026-08-25T09:32:00+09:00"
+    },
+    {
+      "id": "rcs",
+      "name": "RCS",
+      "displayName": { "ko": "RCS", "en": "RCS", "ja": "RCS" },
+      "enabled": true,
+      "tone": "rich, descriptive, brand-forward",
+      "toneKo": "리치, 서술적, 브랜드 감성 강조",
+      "recommendedFields": ["templateName", "header", "body", "buttonText"],
+      "templatePrefix": "rcs",
+      "defaultObjective": "rich_promotion",
+      "maxBodyLength": 2000,
+      "maxButtonLength": 25,
+      "editable": true,
+      "createdAt": "2026-04-03T00:00:00+09:00",
+      "updatedAt": "2026-08-25T09:32:00+09:00"
+    },
+    {
+      "id": "headunit",
+      "name": "HeadUnit",
+      "displayName": { "ko": "차량 헤드유닛", "en": "HeadUnit", "ja": "ヘッドユニット" },
+      "enabled": true,
+      "tone": "clear, safe, concise, glanceable while driving",
+      "toneKo": "안전, 간결, 운전 중 인식 용이",
+      "recommendedFields": ["templateName", "header", "body"],
+      "templatePrefix": "hu",
+      "defaultObjective": "owner_engagement",
+      "maxBodyLength": 160,
+      "maxButtonLength": 0,
+      "editable": true,
+      "createdAt": "2026-04-03T00:00:00+09:00",
+      "updatedAt": "2026-08-25T09:32:00+09:00"
+    }
+  ]
+}

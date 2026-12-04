@@ -1,0 +1,52 @@
+{
+  "version": "1.1",
+  "updatedAt": "2026-08-25T09:32:00+09:00",
+  "description": "저장된 페르소나 라이브러리 - 세션 만료 후에도 유지되는 재사용 페르소나. Phase 2에서 SQLite로 이관 예정.",
+  "storage": {
+    "type": "json",
+    "migrationTarget": "sqlite",
+    "migrationPhase": "phase-2"
+  },
+  "personas": [
+    {
+      "id": "sample_working_mom_kr",
+      "displayName": "서윤",
+      "name": "서윤",
+      "label": "초등 자녀를 둔 워킹맘",
+      "shortSummary": "주중은 도심 출퇴근, 주말은 가족 나들이 중심의 30대 후반 워킹맘",
+      "ageRange": "35-42",
+      "lifeStage": "초등 자녀 부모 / 맞벌이",
+      "motivation": "가족의 안전과 실용성을 동시에 원함",
+      "barrier": "시간이 부족해 시승 예약이 부담",
+      "preferredValue": "안전 / 실용 / 시간 절약",
+      "messageAngle": "가족과 함께하는 프리미엄 안전 경험",
+      "recommendedCta": "5분 만에 시승 예약하기",
+      "region": "KR",
+      "product": "palisade",
+      "channel": "whatsapp",
+      "isSample": true,
+      "createdAt": "2026-08-25T09:32:00+09:00",
+      "updatedAt": "2026-08-25T09:32:00+09:00"
+    },
+    {
+      "id": "sample_urban_ev_jp",
+      "displayName": "Haru",
+      "name": "Haru",
+      "label": "도심 통근 20대 EV 얼리어답터",
+      "shortSummary": "도쿄 도심에서 근무하는 20대 후반 IT 전문직, 지속가능한 이동에 관심",
+      "ageRange": "26-32",
+      "lifeStage": "1인 가구 / 도심 거주",
+      "motivation": "환경 가치와 첨단 기술 체험",
+      "barrier": "충전 인프라 접근성 우려",
+      "preferredValue": "지속가능성 / 디자인 / 스마트 기능",
+      "messageAngle": "미래를 앞당기는 도심의 스마트 이동",
+      "recommendedCta": "Book Test Drive",
+      "region": "JP",
+      "product": "ioniq5",
+      "channel": "rcs",
+      "isSample": true,
+      "createdAt": "2026-08-25T09:32:00+09:00",
+      "updatedAt": "2026-08-25T09:32:00+09:00"
+    }
+  ]
+}

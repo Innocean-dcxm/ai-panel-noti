@@ -1,0 +1,22 @@
+[
+  { "code": "GCP_1_LD", "stage": "Lead", "name": "Welcome" },
+  { "code": "GCP_2_LD", "stage": "Lead", "name": "Conversion Encouragement (With VOI)" },
+  { "code": "GCP_3_LD", "stage": "Lead", "name": "Conversion Encouragement (Without VOI)" },
+  { "code": "GCP_4_LD", "stage": "Lead", "name": "Lead Re-engagement" },
+
+  { "code": "GCP_5_OPT", "stage": "Opportunity", "name": "Test Drive Reminder" },
+  { "code": "GCP_6_OPT", "stage": "Opportunity", "name": "Test Drive Follow-up" },
+  { "code": "GCP_7_OPT", "stage": "Opportunity", "name": "Quotation Follow-up" },
+  { "code": "GCP_8_OPT", "stage": "Opportunity", "name": "Purchase Encouragement" },
+  { "code": "GCP_9_OPT", "stage": "Opportunity", "name": "Opportunity Re-engagement" },
+
+  { "code": "GCP_10_OWN", "stage": "Owner", "name": "Delivery Welcome" },
+  { "code": "GCP_11_OWN", "stage": "Owner", "name": "Early Ownership Engagement" },
+  { "code": "GCP_12_OWN", "stage": "Owner", "name": "Service Reminder" },
+  { "code": "GCP_13_OWN", "stage": "Owner", "name": "Service Follow-up" },
+  { "code": "GCP_14_OWN", "stage": "Owner", "name": "Retention Campaign" },
+  { "code": "GCP_15_OWN", "stage": "Owner", "name": "Upgrade / Repurchase" },
+  { "code": "GCP_16_OWN", "stage": "Owner", "name": "Loyalty Engagement" },
+  { "code": "GCP_17_OWN", "stage": "Owner", "name": "Owner Re-engagement" },
+  { "code": "GCP_18_OWN", "stage": "Owner", "name": "Lifecycle Exit / Winback" }
+]
